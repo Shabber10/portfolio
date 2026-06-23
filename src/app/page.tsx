@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useScroll } from "framer-motion";
 import { useEffect, useState, useRef } from "react";
 import {
   Anchor,
@@ -223,6 +223,21 @@ export default function Home() {
   const spacerBetween1And3 = S;
   const spacerBetween3And5 = S;
 
+  // Setup scroll progress targeting the roadmap section
+  const roadmapRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: roadmapRef,
+    offset: ["start center", "end center"],
+  });
+
+  // Calculate progress thresholds relative to total container height
+  // Total container height is y5 + maxCardHeight + 40 (pb-10 is 40px)
+  const containerHeight = 3.5 * maxCardHeight + 2.5 * S + 40;
+  const progressThresholds = milestoneData.map((_, i) => {
+    const c_i = (i + 1) * 0.5 * maxCardHeight + i * 0.5 * S;
+    return c_i / containerHeight;
+  });
+
   return (
     <div className="relative min-h-screen bg-transparent transition-colors duration-500">
       <CreativeBackground />
@@ -347,9 +362,9 @@ export default function Home() {
       </section>
 
       {/* TIMELINE PATH WRAPPER */}
-      <section className="relative max-w-5xl mx-auto px-6 md:px-12 pb-10">
+      <section ref={roadmapRef} className="relative max-w-5xl mx-auto px-6 md:px-12 pb-10">
         {/* Dynamic Vertical SVG Timeline Path */}
-        <TimelinePath />
+        <TimelinePath scrollYProgress={scrollYProgress} />
 
         {/* MOBILE ROADMAP (Visible on mobile only) */}
         <div className="block md:hidden relative space-y-10">
@@ -364,17 +379,35 @@ export default function Home() {
           <div className="flex flex-col" style={{ gap: `${S}px` }}>
             {/* Index 0 */}
             <div ref={(el) => { cardRefs.current[0] = el; }}>
-              <MilestoneCard {...milestoneData[0]} index={0} height={maxCardHeight} />
+              <MilestoneCard 
+                {...milestoneData[0]} 
+                index={0} 
+                height={maxCardHeight} 
+                progressLine={scrollYProgress}
+                targetProgress={progressThresholds[0]}
+              />
             </div>
 
             {/* Index 2 */}
             <div ref={(el) => { cardRefs.current[2] = el; }}>
-              <MilestoneCard {...milestoneData[2]} index={2} height={maxCardHeight} />
+              <MilestoneCard 
+                {...milestoneData[2]} 
+                index={2} 
+                height={maxCardHeight} 
+                progressLine={scrollYProgress}
+                targetProgress={progressThresholds[2]}
+              />
             </div>
 
             {/* Index 4 */}
             <div ref={(el) => { cardRefs.current[4] = el; }}>
-              <MilestoneCard {...milestoneData[4]} index={4} height={maxCardHeight} />
+              <MilestoneCard 
+                {...milestoneData[4]} 
+                index={4} 
+                height={maxCardHeight} 
+                progressLine={scrollYProgress}
+                targetProgress={progressThresholds[4]}
+              />
             </div>
           </div>
 
@@ -382,7 +415,13 @@ export default function Home() {
           <div className="flex flex-col" style={{ paddingTop: `${rightPaddingTop}px` }}>
             {/* Index 1 */}
             <div ref={(el) => { cardRefs.current[1] = el; }}>
-              <MilestoneCard {...milestoneData[1]} index={1} height={maxCardHeight} />
+              <MilestoneCard 
+                {...milestoneData[1]} 
+                index={1} 
+                height={maxCardHeight} 
+                progressLine={scrollYProgress}
+                targetProgress={progressThresholds[1]}
+              />
             </div>
 
             {/* Dynamic Spacer */}
@@ -390,7 +429,13 @@ export default function Home() {
 
             {/* Index 3 */}
             <div ref={(el) => { cardRefs.current[3] = el; }}>
-              <MilestoneCard {...milestoneData[3]} index={3} height={maxCardHeight} />
+              <MilestoneCard 
+                {...milestoneData[3]} 
+                index={3} 
+                height={maxCardHeight} 
+                progressLine={scrollYProgress}
+                targetProgress={progressThresholds[3]}
+              />
             </div>
 
             {/* Dynamic Spacer */}
@@ -398,7 +443,13 @@ export default function Home() {
 
             {/* Index 5 */}
             <div ref={(el) => { cardRefs.current[5] = el; }}>
-              <MilestoneCard {...milestoneData[5]} index={5} height={maxCardHeight} />
+              <MilestoneCard 
+                {...milestoneData[5]} 
+                index={5} 
+                height={maxCardHeight} 
+                progressLine={scrollYProgress}
+                targetProgress={progressThresholds[5]}
+              />
             </div>
           </div>
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
-import { motion, useMotionValue, useSpring, useTransform, useInView } from "framer-motion";
-import { ReactNode, MouseEvent, useRef } from "react";
+import { motion, useMotionValue, useSpring, useTransform, useInView, MotionValue, useMotionValueEvent } from "framer-motion";
+import { ReactNode, MouseEvent, useRef, useState } from "react";
 
 interface MilestoneCardProps {
   id?: string;
@@ -15,6 +15,8 @@ interface MilestoneCardProps {
   children: ReactNode;
   index: number;
   height?: number;
+  progressLine?: MotionValue<number>;
+  targetProgress?: number;
 }
 
 const colorThemes = ["indigo", "emerald", "rose", "amber", "fuchsia", "cyan"] as const;
@@ -100,12 +102,27 @@ export default function MilestoneCard({
   children,
   index,
   height,
+  progressLine,
+  targetProgress,
 }: MilestoneCardProps) {
   const isEven = index % 2 === 0;
   const cardRef = useRef<HTMLDivElement>(null);
   
   // Track scroll entry in viewport dynamically (once: false lets it turn off when out of view)
   const isInView = useInView(cardRef, { once: false, amount: 0.3 });
+
+  // Scroll timeline alignment tracking
+  const [isGlowing, setIsGlowing] = useState(false);
+
+  useMotionValueEvent(progressLine || useMotionValue(0), "change", (latest) => {
+    if (!progressLine) return;
+    const passed = latest >= (targetProgress || 0);
+    if (passed !== isGlowing) {
+      setIsGlowing(passed);
+    }
+  });
+
+  const isCardActive = isGlowing || isInView;
 
   const colorTheme = colorThemes[index % colorThemes.length];
   const theme = colorThemeMap[colorTheme];
@@ -140,24 +157,24 @@ export default function MilestoneCard({
     y.set(0);
   };
 
-  // Compute layout classes based on in-view / hover state
-  const cardBorderClass = isInView 
+  // Compute layout classes based on active scroll / view / hover state
+  const cardBorderClass = isCardActive 
     ? theme.borderActive 
     : `border-white/8 bg-black/76 shadow-md ${theme.borderHover} transition-all duration-500`;
 
-  const cardTitleClass = isInView 
+  const cardTitleClass = isCardActive 
     ? theme.text 
     : `text-white group-hover:${theme.text} transition-colors duration-350`;
 
-  const circleClass = isInView
+  const circleClass = isCardActive
     ? `${theme.circleActive} border-2`
     : `bg-slate-900 border-2 border-indigo-500/40 shadow-[0_0_15px_rgba(99,102,241,0.2)] group-hover:${theme.circleHoverBorder} group-hover:${theme.circleHoverGlow} group-hover:${theme.circleHoverBg} transition-all duration-300`;
 
-  const radarClass = isInView
+  const radarClass = isCardActive
     ? `opacity-100 scale-110 ${theme.radarActive}`
     : `opacity-0 group-hover:opacity-100 group-hover:scale-110 ${theme.radarHover} transition-all duration-300`;
 
-  const iconClass = isInView
+  const iconClass = isCardActive
     ? theme.text
     : `text-white group-hover:${theme.text} transition-colors duration-300`;
 

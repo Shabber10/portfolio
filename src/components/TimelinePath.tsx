@@ -1,20 +1,12 @@
 "use client";
 
-import { motion, useScroll, useSpring } from "framer-motion";
-import { useRef, useEffect, useState } from "react";
+import { motion, useSpring, MotionValue } from "framer-motion";
 
-export default function TimelinePath() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [isMounted, setIsMounted] = useState(false);
+interface TimelinePathProps {
+  scrollYProgress: MotionValue<number>;
+}
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  const { scrollYProgress } = useScroll({
-    target: isMounted ? containerRef : undefined,
-    offset: ["start center", "end center"],
-  });
+export default function TimelinePath({ scrollYProgress }: TimelinePathProps) {
   const scaleY = useSpring(scrollYProgress, {
     stiffness: 100,
     damping: 30,
@@ -22,7 +14,7 @@ export default function TimelinePath() {
   });
 
   return (
-    <div ref={containerRef} className="absolute left-8 md:left-1/2 top-0 bottom-0 w-1 -translate-x-1/2 pointer-events-none z-10">
+    <div className="absolute left-8 md:left-1/2 top-0 bottom-0 w-1 -translate-x-1/2 pointer-events-none z-10">
       {/* Background track line */}
       <div className="absolute inset-0 bg-neutral-800/80 w-full h-full rounded-full" />
       
