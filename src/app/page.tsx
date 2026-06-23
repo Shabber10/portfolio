@@ -170,13 +170,24 @@ export default function Home() {
   useEffect(() => {
     const observers: ResizeObserver[] = [];
     
-    // Immediate initial measurement
+    // Function to measure natural heights
     const measureHeights = () => {
-      const initialHeights = milestoneData.map((_, i) => {
+      const naturalHeights = milestoneData.map((_, i) => {
         const el = cardRefs.current[i];
-        return el ? el.getBoundingClientRect().height : 250;
+        if (!el) return 250;
+        
+        const motionDiv = el.querySelector(".glass-panel") as HTMLElement | null;
+        if (motionDiv) {
+          const prevHeight = motionDiv.style.height;
+          motionDiv.style.height = "auto";
+          const rect = motionDiv.getBoundingClientRect();
+          const naturalHeight = rect.height;
+          motionDiv.style.height = prevHeight;
+          return naturalHeight;
+        }
+        return el.getBoundingClientRect().height;
       });
-      setCardHeights(initialHeights);
+      setCardHeights(naturalHeights);
     };
 
     const timeoutId = setTimeout(() => {
@@ -185,13 +196,7 @@ export default function Home() {
       cardRefs.current.forEach((el, i) => {
         if (!el) return;
         const observer = new ResizeObserver(() => {
-          const rect = el.getBoundingClientRect();
-          setCardHeights((prev) => {
-            if (prev[i] === rect.height) return prev;
-            const updated = [...prev];
-            updated[i] = rect.height;
-            return updated;
-          });
+          measureHeights();
         });
         observer.observe(el);
         observers.push(observer);
@@ -207,38 +212,16 @@ export default function Home() {
   // Spacing configurations
   const S = 40; // Spacing between same-side cards in px
 
-  // Get heights with fallbacks
-  const h0 = cardHeights[0] !== undefined ? cardHeights[0] : 250;
-  const h1 = cardHeights[1] !== undefined ? cardHeights[1] : 350;
-  const h2 = cardHeights[2] !== undefined ? cardHeights[2] : 250;
-  const h3 = cardHeights[3] !== undefined ? cardHeights[3] : 350;
-  const h4 = cardHeights[4] !== undefined ? cardHeights[4] : 250;
-  const h5 = cardHeights[5] !== undefined ? cardHeights[5] : 350;
+  // Calculate maximum card height for uniform desktop rendering
+  const maxCardHeight = cardHeights.length > 0 ? Math.max(...cardHeights) : 350;
 
-  // Left column top positions
-  const y0 = 0;
-  const y2 = h0 + S;
-  const y4 = y2 + h2 + S;
-
-  // Left column centers
-  const c0 = y0 + h0 / 2;
-  const c2 = y2 + h2 / 2;
-  const c4 = y4 + h4 / 2;
-
-  // Right column target centers (centered relative to left column cards)
-  const targetC1 = (c0 + c2) / 2;
-  const targetC3 = (c2 + c4) / 2;
-  const targetC5 = 2 * c4 - targetC3;
-
-  // Compute right column positions (with minimum gap of S to prevent overlaps)
-  const y1 = Math.max(0, targetC1 - h1 / 2);
-  const y3 = Math.max(y1 + h1 + S, targetC3 - h3 / 2);
-  const y5 = Math.max(y3 + h3 + S, targetC5 - h5 / 2);
-
-  // Compute final padding-top and spacers for the desktop Right Column flex container
-  const rightPaddingTop = y1;
-  const spacerBetween1And3 = y3 - (y1 + h1);
-  const spacerBetween3And5 = y5 - (y3 + h3);
+  // With uniform card height, spacing calculations simplify:
+  // - All cards have height: maxCardHeight
+  // - Spacing between all cards in both columns is exactly S (40px)
+  // - Right column padding-top is exactly half of (maxCardHeight + S)
+  const rightPaddingTop = (maxCardHeight + S) / 2;
+  const spacerBetween1And3 = S;
+  const spacerBetween3And5 = S;
 
   return (
     <div className="relative min-h-screen bg-transparent transition-colors duration-500">
@@ -381,17 +364,17 @@ export default function Home() {
           <div className="flex flex-col" style={{ gap: `${S}px` }}>
             {/* Index 0 */}
             <div ref={(el) => { cardRefs.current[0] = el; }}>
-              <MilestoneCard {...milestoneData[0]} index={0} />
+              <MilestoneCard {...milestoneData[0]} index={0} height={maxCardHeight} />
             </div>
 
             {/* Index 2 */}
             <div ref={(el) => { cardRefs.current[2] = el; }}>
-              <MilestoneCard {...milestoneData[2]} index={2} />
+              <MilestoneCard {...milestoneData[2]} index={2} height={maxCardHeight} />
             </div>
 
             {/* Index 4 */}
             <div ref={(el) => { cardRefs.current[4] = el; }}>
-              <MilestoneCard {...milestoneData[4]} index={4} />
+              <MilestoneCard {...milestoneData[4]} index={4} height={maxCardHeight} />
             </div>
           </div>
 
@@ -399,7 +382,7 @@ export default function Home() {
           <div className="flex flex-col" style={{ paddingTop: `${rightPaddingTop}px` }}>
             {/* Index 1 */}
             <div ref={(el) => { cardRefs.current[1] = el; }}>
-              <MilestoneCard {...milestoneData[1]} index={1} />
+              <MilestoneCard {...milestoneData[1]} index={1} height={maxCardHeight} />
             </div>
 
             {/* Dynamic Spacer */}
@@ -407,7 +390,7 @@ export default function Home() {
 
             {/* Index 3 */}
             <div ref={(el) => { cardRefs.current[3] = el; }}>
-              <MilestoneCard {...milestoneData[3]} index={3} />
+              <MilestoneCard {...milestoneData[3]} index={3} height={maxCardHeight} />
             </div>
 
             {/* Dynamic Spacer */}
@@ -415,7 +398,7 @@ export default function Home() {
 
             {/* Index 5 */}
             <div ref={(el) => { cardRefs.current[5] = el; }}>
-              <MilestoneCard {...milestoneData[5]} index={5} />
+              <MilestoneCard {...milestoneData[5]} index={5} height={maxCardHeight} />
             </div>
           </div>
         </div>

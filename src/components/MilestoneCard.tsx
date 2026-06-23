@@ -14,6 +14,7 @@ interface MilestoneCardProps {
   icon: ReactNode;
   children: ReactNode;
   index: number;
+  height?: number;
 }
 
 const colorThemes = ["indigo", "emerald", "rose", "amber", "fuchsia", "cyan"] as const;
@@ -98,6 +99,7 @@ export default function MilestoneCard({
   icon,
   children,
   index,
+  height,
 }: MilestoneCardProps) {
   const isEven = index % 2 === 0;
   const cardRef = useRef<HTMLDivElement>(null);
@@ -167,7 +169,7 @@ export default function MilestoneCard({
       style={{ perspective: 1000 }}
     >
       <motion.div
-        style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+        style={{ rotateX, rotateY, transformStyle: "preserve-3d", height: height ? `${height}px` : "auto" }}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         initial={{ opacity: 0, x: isEven ? -40 : 40 }}
