@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0e1026; /* Brighter midnight blue space background */
+  --foreground: #f8fafc; /* Bright Slate-50 text */
+  scroll-behavior: smooth;
 }
 
 @theme inline {
@@ -12,15 +13,113 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth !important;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Premium Dark Glassmorphism Cards */
+.glass-panel {
+  background: rgba(10, 10, 15, 0.76); /* dark translucent background */
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08); /* light border for dark cards */
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.45), 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+}
+
+.glass-panel-hover {
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-panel-hover:hover {
+  background: rgba(20, 20, 28, 0.88);
+  border-color: rgba(99, 102, 241, 0.45); /* indigo neon border tint */
+  box-shadow: 0 20px 40px -15px rgba(99, 102, 241, 0.3), 0 0 25px rgba(99, 102, 241, 0.1);
+  transform: translateY(-4px);
+}
+
+/* Animated Grid Background */
+.grid-bg {
+  background-size: 50px 50px;
+  background-image: 
+    linear-gradient(to right, rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(99, 102, 241, 0.03) 1px, transparent 1px);
+  position: relative;
+}
+
+/* Pulse animation for map markers and GPS nodes */
+@keyframes radar-pulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+.radar-pulse-ring {
+  animation: radar-pulse 2s infinite ease-out;
+}
+
+/* Custom Scrollbar for Dark Theme page track and thumbs */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090f; /* deep dark space */
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2563eb; /* royal blue-600 */
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #f43f5e; /* rose-500 */
+}
+
+/* Navigation Link styles for dark glass header */
+.nav-link {
+  position: relative;
+  transition: color 0.3s ease;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  width: 0;
+  height: 2px;
+  bottom: -4px;
+  left: 0;
+  background-color: #f43f5e; /* rose-500 highlight */
+  transition: width 0.3s ease;
+}
+
+.nav-link:hover::after {
+  width: 100%;
+}
+
+/* Custom styles for Hero cursor and text gradient */
+.hero-gradient-text {
+  background: linear-gradient(135deg, #818cf8 0%, #f472b6 50%, #fbbf24 100%); /* brighter gradient for dark background */
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-cursor {
+  color: #818cf8;
 }
