@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   Award,
+  BookOpen,
   Box,
   Briefcase,
   CheckCircle2,
@@ -229,12 +230,26 @@ const MILESTONES = [
   },
 ];
 
+const CERTIFICATIONS = [
+  { name: "Cisco Python Essentials 1 & 2", url: "https://www.credly.com/users/shabber10" },
+  { name: "Infosys Database & SQL", url: "https://www.credly.com/users/shabber10" },
+  { name: "Udemy Generative AI", url: "https://github.com/Shabber10" },
+];
+
+const STUDY_GUIDES = [
+  { name: "ALL-PYQ-Papers", url: "https://github.com/Shabber10/ALL-PYQ-Papers" },
+  { name: "DSA-in-Python", url: "https://github.com/Shabber10/DSA-in-Python" },
+  { name: "PYTHON", url: "https://github.com/Shabber10/PYTHON" },
+  { name: "FLASK", url: "https://github.com/Shabber10/FLASK" },
+  { name: "MySQL", url: "https://github.com/Shabber10/MySQL" },
+];
+
 const STATIONS = [
-  { id: 0, label: "01 Workspace", short: "Workspace" },
+  { id: 0, label: "01 Workspace", short: "Home" },
   { id: 1, label: "02 Journey", short: "Journey" },
-  { id: 2, label: "03 Universe", short: "Projects" },
-  { id: 3, label: "04 Galaxy", short: "Skills" },
-  { id: 4, label: "05 Planet", short: "Contact" },
+  { id: 2, label: "03 Projects", short: "Projects" },
+  { id: 3, label: "04 Skills", short: "Skills" },
+  { id: 4, label: "05 Contact", short: "Contact" },
 ];
 
 export default function Home() {
@@ -246,7 +261,6 @@ export default function Home() {
   const [contactForm, setContactForm] = useState({ name: "", email: "", message: "" });
   const [contactSent, setContactSent] = useState(false);
 
-  // Wheel & Keyboard navigation between the 5 3D stations
   useEffect(() => {
     if (viewMode !== "3d") return;
     let lock = false;
@@ -320,8 +334,8 @@ export default function Home() {
     : [];
 
   return (
-    <div className="relative min-h-screen bg-[#050816] text-slate-50">
-      {/* Persistent Full-Viewport 3D Developer Universe */}
+    <div className="relative min-h-screen bg-[#f8fafc] text-slate-900">
+      {/* Persistent Full-Viewport 3D Studio World */}
       <FullSite3DWorld
         activeStation={station}
         freeOrbit={viewMode === "3d"}
@@ -329,17 +343,17 @@ export default function Home() {
       />
 
       {/* Top Glass Header */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-slate-800/70 bg-[#050816]/75 backdrop-blur-md">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-2.5">
             <img
               src="/avatar.png"
               alt="Shabber Hussain"
-              className="h-8 w-8 rounded-lg border border-cyan-400/50 object-cover"
+              className="h-8 w-8 rounded-lg border border-slate-200 object-cover"
             />
             <div>
-              <span className="block text-xs font-bold text-white sm:text-sm">Shabber Hussain</span>
-              <span className="hidden text-[10px] font-medium text-cyan-400 sm:block">
+              <span className="block text-xs font-bold text-slate-900 sm:text-sm">Shabber Hussain</span>
+              <span className="hidden text-[10px] font-medium text-blue-600 sm:block">
                 Python Full Stack · AI &amp; GenAI · Mobile Developer
               </span>
             </div>
@@ -349,16 +363,16 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setViewMode((m) => (m === "3d" ? "classic" : "3d"))}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
             >
               {viewMode === "3d" ? <FileText className="h-3.5 w-3.5" /> : <Box className="h-3.5 w-3.5" />}
-              {viewMode === "3d" ? "Classic Resume View" : "Back to 3D Universe"}
+              {viewMode === "3d" ? "Classic Resume View" : "Back to 3D Studio"}
             </button>
             <a
               href="https://github.com/Shabber10"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-slate-500 sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 sm:inline-flex"
             >
               <GitBranch className="h-3.5 w-3.5" />
               GitHub
@@ -367,7 +381,7 @@ export default function Home() {
               href="https://www.linkedin.com/in/shabber-hussain-0895711ab/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
             >
               <Globe className="h-3.5 w-3.5" />
               LinkedIn
@@ -376,56 +390,55 @@ export default function Home() {
         </div>
       </header>
 
-      {/* === 3D UNIVERSE SPATIAL HUD MODE === */}
+      {/* === 3D STUDIO SPATIAL HUD MODE === */}
       {viewMode === "3d" ? (
         <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-end gap-3 pt-16 pb-3 px-3 sm:justify-between sm:px-6 sm:pb-4">
-          {/* Active Station Compact Glass Card (Left / Bottom-Left so 3D Scene stays center-stage!) */}
           <div className="max-w-md pointer-events-auto sm:my-auto">
             {station === 0 && (
-              <div className="universe-glass space-y-3.5 rounded-3xl p-5 sm:p-6">
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-0.5 text-[11px] font-semibold text-cyan-300">
+              <div className="studio-panel space-y-3.5 rounded-3xl p-5 sm:p-6">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-[11px] font-semibold text-blue-700">
                   <Sparkles className="h-3 w-3" />
                   01 · Developer Workspace
                 </div>
-                <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
                   Building{" "}
-                  <span className="bg-gradient-to-r from-cyan-400 via-blue-400 to-violet-400 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-blue-600 to-emerald-600 bg-clip-text text-transparent">
                     Full-Stack, GenAI &amp; Mobile
                   </span>{" "}
                   Systems.
                 </h1>
-                <p className="text-xs leading-relaxed text-slate-300">
+                <p className="text-xs leading-relaxed text-slate-600">
                   2026 B.Tech CSE (AI &amp; DS) graduate from Parul University (<strong>7.26 CGPA</strong>) and former{" "}
-                  <strong>AI Automation Intern at ROPODS</strong>. Drag anywhere in the 3D scene to orbit around my workstation, or scroll to fly through all 5 environments.
+                  <strong>AI Automation Intern at ROPODS</strong>. Drag anywhere in the 3D scene to orbit around the workstation, or scroll to fly through all 5 environments.
                 </p>
                 <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-xl border border-slate-700/80 bg-slate-900/60 p-2 text-center">
-                    <p className="text-sm font-extrabold text-white">7.26</p>
-                    <p className="text-[10px] text-slate-400">CGPA</p>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-center">
+                    <p className="text-sm font-extrabold text-slate-900">7.26</p>
+                    <p className="text-[10px] text-slate-500">CGPA</p>
                   </div>
-                  <div className="rounded-xl border border-slate-700/80 bg-slate-900/60 p-2 text-center">
-                    <p className="text-sm font-extrabold text-white">40+</p>
-                    <p className="text-[10px] text-slate-400">Repos</p>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-center">
+                    <p className="text-sm font-extrabold text-slate-900">40+</p>
+                    <p className="text-[10px] text-slate-500">Repos</p>
                   </div>
-                  <div className="rounded-xl border border-slate-700/80 bg-slate-900/60 p-2 text-center">
-                    <p className="text-sm font-extrabold text-emerald-400">Winner</p>
-                    <p className="text-[10px] text-slate-400">Hackathon</p>
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-2 text-center">
+                    <p className="text-sm font-extrabold text-emerald-700">Winner</p>
+                    <p className="text-[10px] text-emerald-600">Hackathon</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => setStation(2)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
                   >
                     <Rocket className="h-3.5 w-3.5" />
-                    Fly to Projects
+                    View 3D Projects
                   </button>
                   <a
                     href="https://shabber-job-portal.onrender.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     CareerPilot AI
@@ -435,10 +448,10 @@ export default function Home() {
             )}
 
             {station === 1 && (
-              <div className="universe-glass space-y-3.5 rounded-3xl p-5 sm:p-6">
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-3 py-0.5 text-[11px] font-semibold text-violet-300">
+              <div className="studio-panel space-y-3 rounded-3xl p-5 sm:p-6">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-[11px] font-semibold text-blue-700">
                   <Briefcase className="h-3 w-3" />
-                  02 · Career Journey (Click 3D Crystals)
+                  02 · Career, Education &amp; Credentials
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {MILESTONES.map((ms) => (
@@ -448,48 +461,53 @@ export default function Home() {
                       onClick={() => setActiveMilestone(ms)}
                       className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
                         activeMilestone.id === ms.id
-                          ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
-                          : "border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500"
+                          ? "border-blue-600 bg-blue-600 text-white"
+                          : "border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-400"
                       }`}
                     >
-                      {ms.id === "ropods" ? "ROPODS" : ms.id === "parul" ? "Parul Univ" : "Codegnan"}
+                      {ms.id === "ropods" ? "ROPODS" : ms.id === "parul" ? "Parul Univ" : "Codegnan & Certs"}
                     </button>
                   ))}
                 </div>
                 <div>
-                  <span className="text-[11px] font-semibold text-emerald-400">{activeMilestone.badge}</span>
-                  <h2 className="text-lg font-extrabold text-white">{activeMilestone.title}</h2>
-                  <p className="text-xs text-slate-400">{activeMilestone.period}</p>
+                  <span className="text-[11px] font-semibold text-emerald-700">{activeMilestone.badge}</span>
+                  <h2 className="text-lg font-extrabold text-slate-900">{activeMilestone.title}</h2>
+                  <p className="text-xs text-slate-500">{activeMilestone.period}</p>
                 </div>
-                <ul className="space-y-1.5 text-xs text-slate-300">
+                <ul className="space-y-1.5 text-xs text-slate-700">
                   {activeMilestone.points.map((pt) => (
                     <li key={pt} className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                       <span>{pt}</span>
                     </li>
                   ))}
                 </ul>
-                <a
-                  href="https://www.credly.com/users/shabber10"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:underline"
-                >
-                  <Award className="h-3.5 w-3.5" />
-                  Verify Badges on Credly
-                </a>
+                <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2.5">
+                  {CERTIFICATIONS.map((c) => (
+                    <a
+                      key={c.name}
+                      href={c.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                    >
+                      <Award className="h-3 w-3" />
+                      {c.name}
+                    </a>
+                  ))}
+                </div>
               </div>
             )}
 
             {station === 2 && (
-              <div className="universe-glass space-y-3 rounded-3xl p-5">
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-0.5 text-[11px] font-semibold text-cyan-300">
+              <div className="studio-panel space-y-3 rounded-3xl p-5">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-[11px] font-semibold text-blue-700">
                   <Rocket className="h-3 w-3" />
-                  03 · Project Universe (Click any 3D Planet)
+                  03 · 3D Project Gallery (Click any 3D Screen)
                 </div>
-                <h2 className="text-lg font-extrabold text-white">8 Deployed &amp; Open-Source Systems</h2>
-                <p className="text-xs text-slate-300">
-                  Click any orbiting 3D planet in the scene—or select below—to inspect architecture, features, and live demos.
+                <h2 className="text-lg font-extrabold text-slate-900">8 Deployed &amp; Open-Source Systems</h2>
+                <p className="text-xs text-slate-600">
+                  Click any 3D app display screen in the gallery—or select below—to inspect architecture, features, and live demos.
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {PROJECTS.map((p) => (
@@ -497,7 +515,7 @@ export default function Home() {
                       key={p.id}
                       type="button"
                       onClick={() => setSelectedProject(p)}
-                      className="rounded-lg border border-slate-700 bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-cyan-400 hover:text-cyan-200 cursor-pointer"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700 cursor-pointer"
                     >
                       {p.title}
                     </button>
@@ -507,19 +525,14 @@ export default function Home() {
             )}
 
             {station === 3 && (
-              <div className="universe-glass space-y-3 rounded-3xl p-5">
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/30 bg-blue-500/10 px-3 py-0.5 text-[11px] font-semibold text-blue-300">
+              <div className="studio-panel space-y-3 rounded-3xl p-5">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-[11px] font-semibold text-blue-700">
                   <Code2 className="h-3 w-3" />
-                  04 · Technology Galaxy (Click any 3D Sphere)
+                  04 · Tech Cubes &amp; Study Guides (Click any Cube)
                 </div>
-                <h2 className="text-lg font-extrabold text-white">
-                  {selectedTech ? `Projects using ${selectedTech}` : "Interactive 3D Tech Stack"}
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  {selectedTech ? `Projects using ${selectedTech}` : "Skills & Open-Source Study Guides"}
                 </h2>
-                <p className="text-xs text-slate-300">
-                  {selectedTech
-                    ? "Click any matching project below to inspect its architecture:"
-                    : "Click any spinning 3D tech sphere in the galaxy to filter matching projects."}
-                </p>
                 {selectedTech ? (
                   <div className="space-y-2">
                     <div className="flex flex-wrap gap-1.5">
@@ -528,7 +541,7 @@ export default function Home() {
                           key={p.id}
                           type="button"
                           onClick={() => setSelectedProject(p)}
-                          className="rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-1 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+                          className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
                         >
                           {p.title}
                         </button>
@@ -537,35 +550,55 @@ export default function Home() {
                     <button
                       type="button"
                       onClick={() => setSelectedTech(null)}
-                      className="text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer"
+                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 cursor-pointer"
                     >
-                      Reset selection
+                      Reset filter
                     </button>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap gap-1.5 text-[11px] text-slate-300">
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
                     {["Python", "FastAPI", "Flask", "React", "Next.js", "PostgreSQL", "Playwright", "Gemini"].map((t) => (
                       <button
                         key={t}
                         type="button"
                         onClick={() => setSelectedTech(t)}
-                        className="rounded-lg border border-slate-700 bg-slate-900/70 px-2 py-0.5 hover:border-cyan-400 cursor-pointer"
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 font-semibold text-slate-700 hover:border-blue-400 cursor-pointer"
                       >
                         {t}
                       </button>
                     ))}
                   </div>
                 )}
+                <div className="border-t border-slate-100 pt-2.5">
+                  <p className="mb-1.5 flex items-center gap-1 text-[11px] font-bold text-slate-700">
+                    <BookOpen className="h-3.5 w-3.5 text-blue-600" />
+                    Open-Source Study Guides
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {STUDY_GUIDES.map((g) => (
+                      <a
+                        key={g.name}
+                        href={g.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700"
+                      >
+                        {g.name}
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
 
             {station === 4 && (
-              <div className="universe-glass space-y-3 rounded-3xl p-5">
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-semibold text-emerald-300">
+              <div className="studio-panel space-y-3 rounded-3xl p-5">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 text-[11px] font-semibold text-emerald-700">
                   <MapPin className="h-3 w-3" />
-                  05 · Contact Planet (Hyderabad, India)
+                  05 · Contact Hub (Hyderabad, India)
                 </div>
-                <h2 className="text-lg font-extrabold text-white">Let&apos;s Connect</h2>
+                <h2 className="text-lg font-extrabold text-slate-900">Let&apos;s Connect</h2>
                 <form onSubmit={handleContactSubmit} className="space-y-2">
                   <div className="grid grid-cols-2 gap-2">
                     <input
@@ -573,7 +606,7 @@ export default function Home() {
                       placeholder="Name"
                       value={contactForm.name}
                       onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                      className="rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-white placeholder:text-slate-400"
+                      className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400"
                     />
                     <input
                       required
@@ -581,7 +614,7 @@ export default function Home() {
                       placeholder="Email"
                       value={contactForm.email}
                       onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                      className="rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-white placeholder:text-slate-400"
+                      className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400"
                     />
                   </div>
                   <textarea
@@ -590,33 +623,33 @@ export default function Home() {
                     placeholder="Message..."
                     value={contactForm.message}
                     onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-white placeholder:text-slate-400"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400"
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
                     >
                       <Send className="h-3.5 w-3.5" />
                       Send
                     </button>
                     <a
                       href="mailto:shabberhussain934@gmail.com"
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900/80 px-2.5 py-2 text-[11px] font-semibold text-slate-200"
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-800"
                     >
-                      <Mail className="h-3 w-3 text-cyan-400" />
+                      <Mail className="h-3 w-3 text-blue-600" />
                       Email
                     </a>
                     <a
                       href="tel:+917899746857"
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900/80 px-2.5 py-2 text-[11px] font-semibold text-slate-200"
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-800"
                     >
-                      <Phone className="h-3 w-3 text-emerald-400" />
+                      <Phone className="h-3 w-3 text-emerald-600" />
                       +91 7899746857
                     </a>
                   </div>
                   {contactSent && (
-                    <p className="text-[11px] text-emerald-400">Opening mail client...</p>
+                    <p className="text-[11px] font-medium text-emerald-700">Opening mail client...</p>
                   )}
                 </form>
               </div>
@@ -624,13 +657,13 @@ export default function Home() {
           </div>
 
           {/* Bottom 5-Environment 3D Navigation Dock */}
-          <div className="pointer-events-auto mx-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-slate-700/80 bg-[#0a0f24]/90 p-1.5 shadow-2xl backdrop-blur-md sm:gap-1.5">
+          <div className="pointer-events-auto mx-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white/90 p-1.5 shadow-lg backdrop-blur-md sm:gap-1.5">
             <button
               type="button"
               onClick={() => setStation((s) => Math.max(0, s - 1))}
               disabled={station === 0}
               aria-label="Previous 3D environment"
-              className="rounded-xl p-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-30 cursor-pointer"
+              className="rounded-xl p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -642,7 +675,7 @@ export default function Home() {
                 className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
                   station === st.id
                     ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-300 hover:bg-slate-800 hover:text-cyan-300"
+                    : "text-slate-700 hover:bg-slate-100"
                 }`}
               >
                 <span className="hidden sm:inline">{st.label}</span>
@@ -654,7 +687,7 @@ export default function Home() {
               onClick={() => setStation((s) => Math.min(4, s + 1))}
               disabled={station === 4}
               aria-label="Next 3D environment"
-              className="rounded-xl p-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-30 cursor-pointer"
+              className="rounded-xl p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -662,16 +695,16 @@ export default function Home() {
         </div>
       ) : (
         /* === CLASSIC ACCESSIBLE RESUME VIEW === */
-        <main className="relative z-10 mx-auto max-w-6xl space-y-12 px-4 pt-20 pb-16 sm:px-6">
-          <div className="universe-glass rounded-3xl p-6 sm:p-8">
+        <main className="relative z-10 mx-auto max-w-6xl space-y-10 px-4 pt-20 pb-16 sm:px-6">
+          <div className="studio-panel rounded-3xl p-6 sm:p-8">
             <div className="flex flex-wrap items-center gap-4">
-              <img src="/avatar.png" alt="Shabber Hussain" className="h-16 w-16 rounded-2xl object-cover" />
+              <img src="/avatar.png" alt="Shabber Hussain" className="h-16 w-16 rounded-2xl border border-slate-200 object-cover" />
               <div>
-                <h1 className="text-2xl font-extrabold text-white">Shabber Hussain</h1>
-                <p className="text-xs font-medium text-cyan-300">
+                <h1 className="text-2xl font-extrabold text-slate-900">Shabber Hussain</h1>
+                <p className="text-xs font-medium text-blue-600">
                   Python Full Stack Developer | AI &amp; GenAI Developer | Mobile Application Developer
                 </p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-slate-500">
                   Hyderabad, India · shabberhussain934@gmail.com · +91 7899746857
                 </p>
               </div>
@@ -681,13 +714,13 @@ export default function Home() {
           <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             {MILESTONES.map((ms) => (
               <Tilt3DCard key={ms.id} intensity={5}>
-                <div className="universe-glass h-full rounded-2xl p-5 space-y-2.5">
-                  <span className="inline-block rounded bg-blue-500/20 px-2 py-0.5 text-[11px] font-bold text-blue-300">
+                <div className="studio-panel h-full space-y-2.5 rounded-2xl p-5">
+                  <span className="inline-block rounded bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
                     {ms.badge}
                   </span>
-                  <h2 className="text-base font-bold text-white">{ms.title}</h2>
-                  <p className="text-xs text-slate-400">{ms.period}</p>
-                  <ul className="space-y-1.5 text-xs text-slate-300">
+                  <h2 className="text-base font-bold text-slate-900">{ms.title}</h2>
+                  <p className="text-xs text-slate-500">{ms.period}</p>
+                  <ul className="space-y-1.5 text-xs text-slate-700">
                     {ms.points.map((pt) => (
                       <li key={pt}>• {pt}</li>
                     ))}
@@ -718,56 +751,56 @@ export default function Home() {
           role="dialog"
           aria-modal="true"
           aria-label={`${selectedProject.title} details`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
           onClick={() => setSelectedProject(null)}
         >
           <div
-            className="universe-glass max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl p-6 shadow-2xl"
+            className="studio-panel max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded-lg border border-cyan-400/30 bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-300">
+                  <span className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
                     {selectedProject.status}
                   </span>
-                  <span className="font-mono text-xs text-slate-400">{selectedProject.date}</span>
+                  <span className="font-mono text-xs text-slate-500">{selectedProject.date}</span>
                 </div>
-                <h3 className="mt-2 text-xl font-extrabold text-white">{selectedProject.title}</h3>
-                <p className="text-xs font-semibold text-blue-300">{selectedProject.subtitle}</p>
+                <h3 className="mt-2 text-xl font-extrabold text-slate-900">{selectedProject.title}</h3>
+                <p className="text-xs font-semibold text-blue-600">{selectedProject.subtitle}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedProject(null)}
                 aria-label="Close modal"
-                className="rounded-xl border border-slate-700 bg-slate-900 p-2 text-slate-300 hover:text-white cursor-pointer"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-600 hover:text-slate-900 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="mt-4 text-xs leading-relaxed text-slate-300">
+            <p className="mt-4 text-xs leading-relaxed text-slate-600">
               {selectedProject.description}
             </p>
 
-            <div className="mt-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-violet-300">
+            <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-blue-700">
                 <Layers className="h-3.5 w-3.5" />
                 System Architecture
               </div>
-              <p className="text-xs leading-relaxed text-slate-300">
+              <p className="text-xs leading-relaxed text-slate-700">
                 {selectedProject.architecture}
               </p>
             </div>
 
             <div className="mt-4">
-              <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+              <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
                 Key Features
               </h4>
-              <ul className="space-y-1.5 text-xs text-slate-300">
+              <ul className="space-y-1.5 text-xs text-slate-700">
                 {selectedProject.features.map((f) => (
                   <li key={f} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                     {f}
                   </li>
                 ))}
@@ -778,20 +811,20 @@ export default function Home() {
               {selectedProject.techStack.map((t) => (
                 <span
                   key={t}
-                  className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-200"
+                  className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-800"
                 >
                   {t}
                 </span>
               ))}
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-2.5 border-t border-slate-800 pt-4">
+            <div className="mt-6 flex flex-wrap gap-2.5 border-t border-slate-100 pt-4">
               {selectedProject.demoUrl && (
                 <a
                   href={selectedProject.demoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   Open Live Demo
@@ -801,7 +834,7 @@ export default function Home() {
                 href={selectedProject.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-slate-500"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
               >
                 <GitBranch className="h-3.5 w-3.5" />
                 View Source on GitHub

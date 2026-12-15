@@ -4,39 +4,37 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
 export const TECH_BALLS = [
-  { label: "Python", match: "Python", color: "#3b82f6" },
-  { label: "React", match: "React", color: "#06b6d4" },
-  { label: "Next.js", match: "Next.js", color: "#4f46e5" },
-  { label: "FastAPI", match: "FastAPI", color: "#10b981" },
-  { label: "Flask", match: "Flask", color: "#6366f1" },
-  { label: "Node.js", match: "Node.js", color: "#059669" },
-  { label: "TypeScript", match: "TypeScript", color: "#2563eb" },
-  { label: "PostgreSQL", match: "PostgreSQL", color: "#0284c7" },
+  { label: "Python", match: "Python", color: "#2563eb" },
+  { label: "React", match: "React", color: "#0284c7" },
+  { label: "Next.js", match: "Next.js", color: "#0f172a" },
+  { label: "FastAPI", match: "FastAPI", color: "#059669" },
+  { label: "Flask", match: "Flask", color: "#475569" },
+  { label: "Node.js", match: "Node.js", color: "#16a34a" },
+  { label: "TypeScript", match: "TypeScript", color: "#1d4ed8" },
+  { label: "PostgreSQL", match: "PostgreSQL", color: "#0369a1" },
   { label: "Playwright", match: "Playwright", color: "#0d9488" },
-  { label: "Pytest", match: "Pytest", color: "#8b5cf6" },
-  { label: "Gemini AI", match: "Gemini", color: "#7c3aed" },
+  { label: "Pytest", match: "Pytest", color: "#4f46e5" },
+  { label: "Gemini AI", match: "Gemini", color: "#6d28d9" },
   { label: "Tailwind", match: "Tailwind", color: "#0ea5e9" },
 ];
 
-function makeSphereTexture(label: string, bg: string): THREE.CanvasTexture {
+function makeCubeTexture(label: string, accent: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
+  canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
-
-  ctx.fillStyle = "#0f172a";
-  ctx.fillRect(0, 0, 512, 256);
-
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 74, 512, 108);
-
   ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 40px system-ui, sans-serif";
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 0, 256, 28);
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, 248, 248);
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 36px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(label, 128, 128);
-  ctx.fillText(label, 384, 128);
-
+  ctx.fillText(label, 128, 138);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -87,42 +85,37 @@ export default function TechBallGrid({ selectedTech, onSelectTech }: TechBallGri
       container.innerHTML = "";
       container.appendChild(renderer.domElement);
 
-      scene.add(new THREE.AmbientLight(0xc7d2fe, 1.1));
-      const key = new THREE.DirectionalLight(0x38bdf8, 1.8);
+      scene.add(new THREE.AmbientLight(0xffffff, 1.4));
+      const key = new THREE.DirectionalLight(0x2563eb, 1.4);
       key.position.set(5, 8, 8);
       scene.add(key);
 
-      const spheres: { mesh: THREE.Mesh; phase: number; label: string; match: string }[] = [];
-      const sharedGeo = new THREE.IcosahedronGeometry(0.82, 2);
+      const cubes: { mesh: THREE.Mesh; phase: number; match: string }[] = [];
+      const sharedGeo = new THREE.BoxGeometry(1.35, 1.35, 1.35);
       geometries.push(sharedGeo);
 
-      const positionSpheres = (cols: number, sx: number, sy: number) => {
+      const positionCubes = (cols: number, sx: number, sy: number) => {
         const totalRows = Math.ceil(TECH_BALLS.length / cols);
-        spheres.forEach((s, idx) => {
+        cubes.forEach((c, idx) => {
           const col = idx % cols;
           const row = Math.floor(idx / cols);
           const x = (col - (cols - 1) / 2) * sx;
           const y = ((totalRows - 1) / 2 - row) * sy;
-          s.mesh.position.set(x, y, 0);
+          c.mesh.position.set(x, y, 0);
         });
       };
 
       TECH_BALLS.forEach((item, idx) => {
-        const tex = makeSphereTexture(item.label, item.color);
+        const tex = makeCubeTexture(item.label, item.color);
         textures.push(tex);
-        const mat = new THREE.MeshStandardMaterial({
-          map: tex,
-          roughness: 0.3,
-          metalness: 0.2,
-          flatShading: true,
-        });
+        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25, metalness: 0.1 });
         materials.push(mat);
         const mesh = new THREE.Mesh(sharedGeo, mat);
         scene.add(mesh);
-        spheres.push({ mesh, phase: idx * 0.5, label: item.label, match: item.match });
+        cubes.push({ mesh, phase: idx * 0.45, match: item.match });
       });
 
-      positionSpheres(layout.cols, layout.sx, layout.sy);
+      positionCubes(layout.cols, layout.sx, layout.sy);
 
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2(-99, -99);
@@ -143,9 +136,9 @@ export default function TechBallGrid({ selectedTech, onSelectTech }: TechBallGri
         pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointer, camera);
-        const hits = raycaster.intersectObjects(spheres.map((s) => s.mesh));
+        const hits = raycaster.intersectObjects(cubes.map((s) => s.mesh));
         if (hits.length > 0) {
-          const hit = spheres.find((s) => s.mesh === hits[0].object);
+          const hit = cubes.find((s) => s.mesh === hits[0].object);
           if (hit) selectRef.current(hit.match);
         }
       };
@@ -162,7 +155,7 @@ export default function TechBallGrid({ selectedTech, onSelectTech }: TechBallGri
         camera.position.z = layout.z;
         camera.updateProjectionMatrix();
         renderer.setSize(w, layout.height);
-        positionSpheres(layout.cols, layout.sx, layout.sy);
+        positionCubes(layout.cols, layout.sx, layout.sy);
       });
       ro.observe(container);
 
@@ -178,16 +171,16 @@ export default function TechBallGrid({ selectedTech, onSelectTech }: TechBallGri
 
         const t = (performance.now() - startTime) * 0.001;
         raycaster.setFromCamera(pointer, camera);
-        const hits = raycaster.intersectObjects(spheres.map((s) => s.mesh));
+        const hits = raycaster.intersectObjects(cubes.map((s) => s.mesh));
         hovered = hits.length > 0 ? (hits[0].object as THREE.Mesh) : null;
         container.style.cursor = hovered ? "pointer" : "default";
 
-        for (const s of spheres) {
-          const isHover = hovered === s.mesh;
-          s.mesh.rotation.y += isHover ? 0.065 : 0.01;
-          s.mesh.rotation.x = Math.sin(t * 1.2 + s.phase) * 0.16;
-          const targetScale = isHover ? 1.18 : 1;
-          s.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.12);
+        for (const c of cubes) {
+          const isHover = hovered === c.mesh;
+          c.mesh.rotation.y = isHover ? c.mesh.rotation.y + 0.06 : Math.sin(t * 0.7 + c.phase) * 0.35;
+          c.mesh.rotation.x = Math.cos(t * 0.5 + c.phase) * 0.14;
+          const targetScale = isHover ? 1.16 : 1;
+          c.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.12);
         }
 
         renderer?.render(scene, camera);
@@ -207,18 +200,18 @@ export default function TechBallGrid({ selectedTech, onSelectTech }: TechBallGri
         renderer?.dispose();
       };
     } catch {
-      // Fallback handled cleanly via pill buttons below
+      // Fallback handled cleanly
     }
   }, []);
 
   return (
-    <div className="universe-glass rounded-3xl p-5">
+    <div className="studio-panel rounded-3xl p-5">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-        <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-          Interactive 3D Technology Galaxy
+        <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+          Interactive 3D Tech Stack Cubes
         </span>
-        <span className="text-[11px] text-slate-400">
-          Hover to spin · Click any sphere or pill to filter matching projects
+        <span className="text-[11px] text-slate-500">
+          Hover to spin · Click any 3D cube to filter matching projects
         </span>
       </div>
       <div ref={mountRef} className="w-full" />
@@ -232,8 +225,8 @@ export default function TechBallGrid({ selectedTech, onSelectTech }: TechBallGri
               onClick={() => onSelectTech(active ? null : b.match)}
               className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                 active
-                  ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
-                  : "border-slate-700/80 bg-slate-900/70 text-slate-300 hover:border-blue-400 hover:text-white"
+                  ? "border-blue-600 bg-blue-600 text-white"
+                  : "border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-400"
               }`}
             >
               {b.label}
