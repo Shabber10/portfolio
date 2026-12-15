@@ -8,13 +8,22 @@ export type Selected3DObject =
   | { type: "workspace" }
   | { type: "milestone"; id: string }
   | { type: "project"; id: string }
+  | { type: "tech"; id: string }
   | { type: "contact" };
 
 interface FullSite3DWorldProps {
-  inspectMode: boolean;
-  targetZone: number | null;
+  activeStation: number; // 0..4
+  freeOrbit: boolean;
   onSelectObject?: (obj: Selected3DObject) => void;
 }
+
+const STATION_CAMERAS: { pos: [number, number, number]; target: [number, number, number] }[] = [
+  { pos: [1.4, 1.4, 7.2], target: [1.2, 0.3, 0] },          // 01 Developer Workspace
+  { pos: [-11.5, 1.4, -14.5], target: [-12.5, 0.2, -22] },  // 02 Career Journey
+  { pos: [13.5, 2.8, -36.5], target: [14.0, 0.2, -46] },    // 03 Project Universe (Planets)
+  { pos: [-12.5, 1.3, -62.5], target: [-12.5, 0.2, -72] },  // 04 Technology Galaxy
+  { pos: [13.2, 1.3, -90.5], target: [11.2, 0.2, -98] },    // 05 Contact Planet
+];
 
 function makeSpaceSkyTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -22,46 +31,11 @@ function makeSpaceSkyTexture(): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, "#030614");
-  grad.addColorStop(0.5, "#080d26");
-  grad.addColorStop(1, "#0e1538");
+  grad.addColorStop(0, "#02040f");
+  grad.addColorStop(0.5, "#070c24");
+  grad.addColorStop(1, "#0d163a");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 16, 512);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function makeHoloCardTexture(title: string, subtitle: string, accent = "#38bdf8"): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 320;
-  const ctx = canvas.getContext("2d")!;
-
-  ctx.fillStyle = "#0b1128";
-  ctx.fillRect(0, 0, 512, 320);
-
-  ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, 512, 14);
-
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, 508, 316);
-
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "bold 34px system-ui, sans-serif";
-  ctx.fillText(title, 32, 108);
-
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "22px system-ui, sans-serif";
-  ctx.fillText(subtitle, 32, 158);
-
-  ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
-  ctx.fillRect(32, 210, 230, 46);
-  ctx.fillStyle = accent;
-  ctx.font = "bold 19px monospace";
-  ctx.fillText("CLICK TO INSPECT", 48, 240);
-
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -72,20 +46,16 @@ function makeCodeMonitorTexture(): THREE.CanvasTexture {
   canvas.width = 512;
   canvas.height = 320;
   const ctx = canvas.getContext("2d")!;
-
-  ctx.fillStyle = "#060a18";
+  ctx.fillStyle = "#060b1c";
   ctx.fillRect(0, 0, 512, 320);
-
-  ctx.fillStyle = "#111936";
-  ctx.fillRect(0, 0, 512, 36);
-
+  ctx.fillStyle = "#111a3a";
+  ctx.fillRect(0, 0, 512, 34);
   ["#ef4444", "#f59e0b", "#10b981"].forEach((c, i) => {
     ctx.fillStyle = c;
     ctx.beginPath();
-    ctx.arc(24 + i * 20, 18, 5, 0, Math.PI * 2);
+    ctx.arc(24 + i * 20, 17, 5, 0, Math.PI * 2);
     ctx.fill();
   });
-
   const lines = [
     { w: 230, c: "#38bdf8" },
     { w: 340, c: "#a78bfa" },
@@ -97,8 +67,107 @@ function makeCodeMonitorTexture(): THREE.CanvasTexture {
   ];
   lines.forEach((l, i) => {
     ctx.fillStyle = l.c;
-    ctx.fillRect(32, 66 + i * 32, l.w, 12);
+    ctx.fillRect(32, 64 + i * 32, l.w, 11);
   });
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeLabelSprite(text: string, subtext = "", accent = "#38bdf8"): THREE.Sprite {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 140;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "rgba(8, 13, 36, 0.88)";
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(8, 8, 496, 124, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 36px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(text, 256, subtext ? 62 : 80);
+
+  if (subtext) {
+    ctx.fillStyle = accent;
+    ctx.font = "600 22px system-ui, sans-serif";
+    ctx.fillText(subtext, 256, 102);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(2.4, 0.66, 1);
+  return sprite;
+}
+
+function makeTechSphereTexture(label: string, bg: string): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#0b122b";
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 74, 512, 108);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 40px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, 128, 128);
+  ctx.fillText(label, 384, 128);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeEarthTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#071029";
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= 512; x += 32) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 256);
+    ctx.stroke();
+  }
+  for (let y = 0; y <= 256; y += 32) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(512, y);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#1e3a8a";
+  ctx.beginPath();
+  ctx.ellipse(115, 92, 34, 42, 0.2, 0, Math.PI * 2);
+  ctx.ellipse(145, 165, 24, 38, -0.15, 0, Math.PI * 2);
+  ctx.ellipse(265, 76, 30, 20, 0, 0, Math.PI * 2);
+  ctx.ellipse(275, 140, 30, 42, 0, 0, Math.PI * 2);
+  ctx.ellipse(365, 84, 58, 32, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#10b981";
+  ctx.beginPath();
+  ctx.moveTo(352, 102);
+  ctx.lineTo(372, 102);
+  ctx.lineTo(362, 134);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#34d399";
+  ctx.beginPath();
+  ctx.arc(362, 118, 4.5, 0, Math.PI * 2);
+  ctx.fill();
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -106,22 +175,24 @@ function makeCodeMonitorTexture(): THREE.CanvasTexture {
 }
 
 export default function FullSite3DWorld({
-  inspectMode,
-  targetZone,
+  activeStation,
+  freeOrbit,
   onSelectObject,
 }: FullSite3DWorldProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const inspectRef = useRef(inspectMode);
-  const zoneRef = useRef(targetZone);
+  const stationRef = useRef(activeStation);
+  const orbitRef = useRef(freeOrbit);
   const selectRef = useRef(onSelectObject);
+  const transitionRef = useRef(true);
 
   useEffect(() => {
-    inspectRef.current = inspectMode;
-  }, [inspectMode]);
+    stationRef.current = activeStation;
+    transitionRef.current = true;
+  }, [activeStation]);
 
   useEffect(() => {
-    zoneRef.current = targetZone;
-  }, [targetZone]);
+    orbitRef.current = freeOrbit;
+  }, [freeOrbit]);
 
   useEffect(() => {
     selectRef.current = onSelectObject;
@@ -161,10 +232,10 @@ export default function FullSite3DWorld({
 
       const scene = new THREE.Scene();
       scene.background = trackTex(makeSpaceSkyTexture());
-      scene.fog = new THREE.FogExp2(0x060a1d, 0.015);
+      scene.fog = new THREE.FogExp2(0x05091c, 0.012);
 
-      const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 150);
-      camera.position.set(0, 1.5, 8.2);
+      const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 180);
+      camera.position.set(...STATION_CAMERAS[0].pos);
 
       renderer = new THREE.WebGLRenderer({
         antialias: !isMobile,
@@ -178,50 +249,51 @@ export default function FullSite3DWorld({
       controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
-      controls.enabled = inspectRef.current;
-      controls.minDistance = 4;
-      controls.maxDistance = 46;
+      controls.enableZoom = true;
+      controls.minDistance = 3;
+      controls.maxDistance = 30;
+      controls.target.set(...STATION_CAMERAS[0].target);
 
-      // Electric Blue, Violet & Cyan Lighting
-      scene.add(new THREE.AmbientLight(0xc7d2fe, 0.9));
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xc7d2fe, 0.95));
       const blueLight = new THREE.DirectionalLight(0x3b82f6, 2.2);
-      blueLight.position.set(10, 14, 10);
+      blueLight.position.set(12, 16, 10);
       scene.add(blueLight);
       const violetLight = new THREE.DirectionalLight(0x8b5cf6, 1.8);
-      violetLight.position.set(-12, 8, -8);
+      violetLight.position.set(-14, 10, -10);
       scene.add(violetLight);
-      const cyanPoint = new THREE.PointLight(0x06b6d4, 2.5, 25);
-      cyanPoint.position.set(3, 2, 2);
-      scene.add(cyanPoint);
+      const cyanLight = new THREE.PointLight(0x06b6d4, 2.5, 40);
+      cyanLight.position.set(2, 2.5, 3);
+      scene.add(cyanLight);
 
-      // Futuristic Cyber-Grid Floor
-      const grid = new THREE.GridHelper(130, isMobile ? 40 : 65, 0x3b82f6, 0x1e293b);
+      const grid = new THREE.GridHelper(180, isMobile ? 45 : 80, 0x3b82f6, 0x172554);
       grid.position.y = -2.2;
       scene.add(grid);
 
       const interactiveMeshes: { mesh: THREE.Object3D; payload: Selected3DObject }[] = [];
 
-      // --- ZONE 0 (z = 0): 3D Developer Workstation + Avatar Medallion ---
-      const heroGroup = new THREE.Group();
-      scene.add(heroGroup);
+      // === STATION 0 (z = 0): 3D DEVELOPER WORKSPACE ===
+      const wsGroup = new THREE.Group();
+      wsGroup.position.set(2.1, 0, 0);
+      scene.add(wsGroup);
 
       const desk = new THREE.Mesh(
         trackGeo(new THREE.BoxGeometry(4.4, 0.16, 2.1)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.6 }))
+        trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.65 }))
       );
-      desk.position.set(3.1, -0.9, 0);
-      heroGroup.add(desk);
+      desk.position.set(0, -0.9, 0);
+      wsGroup.add(desk);
       interactiveMeshes.push({ mesh: desk, payload: { type: "workspace" } });
 
       const screenTex = trackTex(makeCodeMonitorTexture());
       [-0.85, 0.85].forEach((offsetX, idx) => {
         const monitor = new THREE.Mesh(
           trackGeo(new THREE.BoxGeometry(1.5, 0.92, 0.08)),
-          trackMat(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.7 }))
+          trackMat(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.7 }))
         );
-        monitor.position.set(3.1 + offsetX, -0.1, -0.35);
+        monitor.position.set(offsetX, -0.1, -0.35);
         monitor.rotation.y = idx === 0 ? 0.18 : -0.18;
-        heroGroup.add(monitor);
+        wsGroup.add(monitor);
 
         const screen = new THREE.Mesh(
           trackGeo(new THREE.PlaneGeometry(1.38, 0.8)),
@@ -234,23 +306,21 @@ export default function FullSite3DWorld({
 
       const keyboard = new THREE.Mesh(
         trackGeo(new THREE.BoxGeometry(1.3, 0.06, 0.45)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x1d4ed8, emissiveIntensity: 0.25 }))
+        trackMat(new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x1d4ed8, emissiveIntensity: 0.35 }))
       );
-      keyboard.position.set(3.1, -0.78, 0.45);
-      heroGroup.add(keyboard);
+      keyboard.position.set(0, -0.78, 0.45);
+      wsGroup.add(keyboard);
 
-      // Upright 3D GitHub Avatar Medallion
       const avatarGroup = new THREE.Group();
-      avatarGroup.position.set(3.1, 1.55, 0.15);
-      heroGroup.add(avatarGroup);
+      avatarGroup.position.set(0, 1.55, 0.15);
+      wsGroup.add(avatarGroup);
 
-      const loader = new THREE.TextureLoader();
-      const avatarTex = trackTex(loader.load("/avatar.png"));
+      const avatarTex = trackTex(new THREE.TextureLoader().load("/avatar.png"));
       avatarTex.colorSpace = THREE.SRGBColorSpace;
 
       const avatarRim = new THREE.Mesh(
         trackGeo(new THREE.TorusGeometry(0.95, 0.06, 16, 48)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4, metalness: 0.7, roughness: 0.2 }))
+        trackMat(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45 }))
       );
       avatarGroup.add(avatarRim);
 
@@ -272,172 +342,181 @@ export default function FullSite3DWorld({
 
       const avatarRing = new THREE.Mesh(
         trackGeo(new THREE.TorusGeometry(1.18, 0.03, 12, 48)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x6d28d9, emissiveIntensity: 0.5, metalness: 0.7, roughness: 0.2 }))
+        trackMat(new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x6d28d9, emissiveIntensity: 0.5 }))
       );
       avatarGroup.add(avatarRing);
 
-      // --- ZONE 1 (z = -14): 3D Career Journey Monoliths ---
-      const expGroup = new THREE.Group();
-      expGroup.position.set(-4.2, 0.2, -14);
-      scene.add(expGroup);
+      // === STATION 1 (z = -22): 3D CAREER JOURNEY ===
+      const journeyGroup = new THREE.Group();
+      journeyGroup.position.set(-12.2, 0.2, -22);
+      scene.add(journeyGroup);
 
       const milestones = [
-        { id: "ropods", title: "ROPODS Intern", sub: "AI & QA Automation", color: "#38bdf8" },
-        { id: "parul", title: "Parul University", sub: "B.Tech CSE · 7.26 CGPA", color: "#a78bfa" },
-        { id: "codegnan", title: "Codegnan Winner", sub: "Team Lead · KisanDirect", color: "#22d3ee" },
+        { id: "ropods", title: "ROPODS Intern", sub: "Jan–Apr 2026 · AI QA", color: "#38bdf8", pos: [-2.4, 0.5, 0.8] },
+        { id: "parul", title: "Parul University", sub: "B.Tech CSE · 7.26 CGPA", color: "#a78bfa", pos: [0.3, -0.3, -0.5] },
+        { id: "codegnan", title: "Codegnan Winner", sub: "Team Lead · KisanDirect", color: "#10b981", pos: [2.8, 0.7, 0.6] },
       ];
-      milestones.forEach((ms, i) => {
-        const tex = trackTex(makeHoloCardTexture(ms.title, ms.sub, ms.color));
-        const sideMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-        const faceMat = trackMat(new THREE.MeshBasicMaterial({ map: tex }));
-        const card = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(2.4, 1.45, 0.1)),
-          [sideMat, sideMat, sideMat, sideMat, faceMat, faceMat]
+      milestones.forEach((ms) => {
+        const node = new THREE.Mesh(
+          trackGeo(new THREE.OctahedronGeometry(0.72, 0)),
+          trackMat(new THREE.MeshStandardMaterial({ color: ms.color, emissive: ms.color, emissiveIntensity: 0.3, roughness: 0.2, metalness: 0.6 }))
         );
-        const angle = (i - 1) * 0.45;
-        card.position.set(Math.sin(angle) * 2.8, (i - 1) * 1.15, Math.cos(angle) * 2.0);
-        card.rotation.y = -angle * 0.5;
-        expGroup.add(card);
-        interactiveMeshes.push({ mesh: card, payload: { type: "milestone", id: ms.id } });
+        node.position.set(ms.pos[0], ms.pos[1], ms.pos[2]);
+        journeyGroup.add(node);
+        interactiveMeshes.push({ mesh: node, payload: { type: "milestone", id: ms.id } });
+
+        const label = makeLabelSprite(ms.title, ms.sub, ms.color);
+        trackTex(label.material.map!);
+        trackMat(label.material);
+        label.position.set(ms.pos[0], ms.pos[1] + 1.25, ms.pos[2]);
+        journeyGroup.add(label);
       });
 
-      // --- ZONE 2 (z = -28): 3D Project Universe Planets & Displays ---
+      // === STATION 2 (z = -46): 3D PROJECT UNIVERSE (PLANETARIUM) ===
       const projGroup = new THREE.Group();
-      projGroup.position.set(0, 0.4, -28);
+      projGroup.position.set(14.5, 0.2, -46);
       scene.add(projGroup);
 
-      const projDefs = [
-        { id: "careerpilot", title: "CareerPilot AI", sub: "FastAPI · React · Playwright", color: "#38bdf8" },
-        { id: "resumebuilder", title: "ResumeBuilder AI", sub: "ATS 1-Page PDF Agent", color: "#8b5cf6" },
-        { id: "kisandirect", title: "KisanDirect", sub: "Hackathon Winner · Flask", color: "#10b981" },
-        { id: "stocksense", title: "StockSense India", sub: "2,360+ NSE · Gemini AI", color: "#3b82f6" },
-        { id: "voiceweaver", title: "VoiceWeaver v2", sub: "Node.js · Neural TTS · OCR", color: "#a78bfa" },
-        { id: "consistrack", title: "ConsisTrack", sub: "React Native · Kotlin", color: "#06b6d4" },
-        { id: "careweave", title: "CareWeave HMS", sub: "TypeScript · PostgreSQL", color: "#38bdf8" },
-        { id: "shap", title: "SHAP Explainable AI", sub: "XGBoost · Flask", color: "#8b5cf6" },
+      const sunCore = new THREE.Mesh(
+        trackGeo(new THREE.IcosahedronGeometry(1.15, 2)),
+        trackMat(new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x2563eb, emissiveIntensity: 0.55, wireframe: true }))
+      );
+      projGroup.add(sunCore);
+
+      const planetDefs = [
+        { id: "careerpilot", title: "CareerPilot AI", sub: "FastAPI · React · ATS", color: "#38bdf8", r: 4.8, y: 0.6, size: 0.68 },
+        { id: "resumebuilder", title: "ResumeBuilder AI", sub: "1-Page PDF Agent", color: "#8b5cf6", r: 4.8, y: -0.5, size: 0.64 },
+        { id: "kisandirect", title: "KisanDirect", sub: "Hackathon Winner", color: "#10b981", r: 4.8, y: 0.7, size: 0.66 },
+        { id: "stocksense", title: "StockSense India", sub: "2,360+ NSE · Gemini", color: "#3b82f6", r: 4.8, y: -0.4, size: 0.6 },
+        { id: "voiceweaver", title: "VoiceWeaver v2", sub: "Node · Neural TTS", color: "#a78bfa", r: 4.8, y: 0.5, size: 0.58 },
+        { id: "consistrack", title: "ConsisTrack", sub: "React Native · Kotlin", color: "#06b6d4", r: 4.8, y: -0.6, size: 0.58 },
+        { id: "careweave", title: "CareWeave HMS", sub: "TypeScript · Postgres", color: "#60a5fa", r: 4.8, y: 0.4, size: 0.56 },
+        { id: "shap", title: "SHAP Explainable AI", sub: "XGBoost · Flask", color: "#c084fc", r: 4.8, y: -0.4, size: 0.54 },
       ];
-      projDefs.forEach((p, idx) => {
-        const tex = trackTex(makeHoloCardTexture(p.title, p.sub, p.color));
-        const sideMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-        const faceMat = trackMat(new THREE.MeshBasicMaterial({ map: tex }));
-        const mesh = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(2.2, 1.38, 0.1)),
-          [sideMat, sideMat, sideMat, sideMat, faceMat, faceMat]
+      const planets: { group: THREE.Group; mesh: THREE.Mesh; baseAngle: number; r: number; y: number }[] = [];
+      planetDefs.forEach((p, idx) => {
+        const a = (idx / planetDefs.length) * Math.PI * 2;
+        const pGroup = new THREE.Group();
+        const planet = new THREE.Mesh(
+          trackGeo(new THREE.IcosahedronGeometry(p.size, 1)),
+          trackMat(new THREE.MeshStandardMaterial({ color: p.color, emissive: p.color, emissiveIntensity: 0.3, roughness: 0.25, metalness: 0.45 }))
         );
-        const a = (idx / projDefs.length) * Math.PI * 2;
-        mesh.position.set(Math.cos(a) * 6.4, Math.sin(idx * 1.1) * 0.85, Math.sin(a) * 6.4);
-        mesh.lookAt(0, 0.4, 0);
-        projGroup.add(mesh);
-        interactiveMeshes.push({ mesh, payload: { type: "project", id: p.id } });
+        pGroup.add(planet);
+        const lbl = makeLabelSprite(p.title, p.sub, p.color);
+        trackTex(lbl.material.map!);
+        trackMat(lbl.material);
+        lbl.position.set(0, p.size + 0.65, 0);
+        pGroup.add(lbl);
+
+        pGroup.position.set(Math.cos(a) * p.r, p.y, Math.sin(a) * p.r);
+        projGroup.add(pGroup);
+        planets.push({ group: pGroup, mesh: planet, baseAngle: a, r: p.r, y: p.y });
+        interactiveMeshes.push({ mesh: planet, payload: { type: "project", id: p.id } });
       });
 
-      // --- ZONE 3 (z = -42): 3D Technology Galaxy ---
-      const skillGroup = new THREE.Group();
-      skillGroup.position.set(3.8, 0.3, -42);
-      scene.add(skillGroup);
+      // === STATION 3 (z = -72): 3D TECHNOLOGY GALAXY ===
+      const techGroup = new THREE.Group();
+      techGroup.position.set(-12.0, 0.2, -72);
+      scene.add(techGroup);
 
-      const polyColors = [0x3b82f6, 0x8b5cf6, 0x06b6d4, 0x10b981, 0x6366f1];
-      const polyCount = isMobile ? 6 : 10;
-      for (let i = 0; i < polyCount; i++) {
-        const geo = trackGeo(
-          i % 2 === 0 ? new THREE.IcosahedronGeometry(0.42, 0) : new THREE.OctahedronGeometry(0.45, 0)
-        );
-        const mat = trackMat(
-          new THREE.MeshStandardMaterial({
-            color: polyColors[i % polyColors.length],
-            emissive: polyColors[i % polyColors.length],
-            emissiveIntensity: 0.25,
-            roughness: 0.25,
-            metalness: 0.5,
-          })
-        );
-        const m = new THREE.Mesh(geo, mat);
-        const a = (i / polyCount) * Math.PI * 2;
-        m.position.set(Math.cos(a) * 3.1, Math.sin(a * 2) * 1.1, Math.sin(a) * 3.1);
-        skillGroup.add(m);
-      }
+      const techItems = [
+        { label: "Python", match: "Python", color: "#3b82f6" },
+        { label: "React", match: "React", color: "#06b6d4" },
+        { label: "Next.js", match: "Next.js", color: "#4f46e5" },
+        { label: "FastAPI", match: "FastAPI", color: "#10b981" },
+        { label: "Flask", match: "Flask", color: "#6366f1" },
+        { label: "Node.js", match: "Node.js", color: "#059669" },
+        { label: "TypeScript", match: "TypeScript", color: "#2563eb" },
+        { label: "PostgreSQL", match: "PostgreSQL", color: "#0284c7" },
+        { label: "Playwright", match: "Playwright", color: "#0d9488" },
+        { label: "Pytest", match: "Pytest", color: "#8b5cf6" },
+        { label: "Gemini AI", match: "Gemini", color: "#7c3aed" },
+        { label: "Tailwind", match: "Tailwind", color: "#0ea5e9" },
+      ];
+      const techGeo = trackGeo(new THREE.IcosahedronGeometry(0.72, 2));
+      const techMeshes: THREE.Mesh[] = [];
+      techItems.forEach((item, idx) => {
+        const col = idx % 4;
+        const row = Math.floor(idx / 4);
+        const tex = trackTex(makeTechSphereTexture(item.label, item.color));
+        const mat = trackMat(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3, metalness: 0.2, flatShading: true }));
+        const m = new THREE.Mesh(techGeo, mat);
+        m.position.set((col - 1.5) * 2.35, (1 - row) * 1.9, (idx % 2 === 0 ? 0.5 : -0.5));
+        techGroup.add(m);
+        techMeshes.push(m);
+        interactiveMeshes.push({ mesh: m, payload: { type: "tech", id: item.match } });
+      });
 
-      // --- ZONE 4 (z = -56): 3D Contact Planet (Earth + India/Hyderabad Beacon) ---
+      // === STATION 4 (z = -98): 3D CONTACT PLANET ===
       const globeGroup = new THREE.Group();
-      globeGroup.position.set(-2.6, 0.3, -56);
+      globeGroup.position.set(11.0, 0.2, -98);
       scene.add(globeGroup);
 
-      const globeCore = new THREE.Mesh(
-        trackGeo(new THREE.SphereGeometry(1.72, isMobile ? 20 : 32, isMobile ? 20 : 32)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.3 }))
+      const earthTex = trackTex(makeEarthTexture());
+      const earth = new THREE.Mesh(
+        trackGeo(new THREE.SphereGeometry(2.05, 36, 36)),
+        trackMat(new THREE.MeshStandardMaterial({ map: earthTex, roughness: 0.4, metalness: 0.25 }))
       );
-      globeGroup.add(globeCore);
+      earth.rotation.y = -Math.PI * 0.78;
+      globeGroup.add(earth);
+      interactiveMeshes.push({ mesh: earth, payload: { type: "contact" } });
 
-      const globeWire = new THREE.Mesh(
-        trackGeo(new THREE.IcosahedronGeometry(1.96, 2)),
-        trackMat(new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.5 }))
+      const earthWire = new THREE.Mesh(
+        trackGeo(new THREE.IcosahedronGeometry(2.22, 2)),
+        trackMat(new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.22 }))
       );
-      globeGroup.add(globeWire);
-      interactiveMeshes.push({ mesh: globeCore, payload: { type: "contact" } });
+      globeGroup.add(earthWire);
 
-      // Glowing Hyderabad Beacon
-      const hydBeacon = new THREE.Mesh(
-        trackGeo(new THREE.SphereGeometry(0.14, 16, 16)),
-        trackMat(new THREE.MeshBasicMaterial({ color: 0x10b981 }))
+      const earthRing = new THREE.Mesh(
+        trackGeo(new THREE.TorusGeometry(2.75, 0.03, 16, 80)),
+        trackMat(new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.45 }))
       );
-      hydBeacon.position.set(1.1, 0.82, 1.12);
-      globeGroup.add(hydBeacon);
+      earthRing.rotation.x = Math.PI * 0.36;
+      earthRing.rotation.y = 0.28;
+      globeGroup.add(earthRing);
 
-      // Ambient Starfield Particles
-      const pCount = isMobile ? 120 : 280;
+      // Starfield
+      const pCount = isMobile ? 180 : 380;
       const pPos = new Float32Array(pCount * 3);
       for (let i = 0; i < pCount; i++) {
-        pPos[i * 3] = (Math.random() - 0.5) * 42;
-        pPos[i * 3 + 1] = Math.random() * 16 - 2;
-        pPos[i * 3 + 2] = -Math.random() * 72 + 8;
+        pPos[i * 3] = (Math.random() - 0.5) * 48;
+        pPos[i * 3 + 1] = Math.random() * 18 - 3;
+        pPos[i * 3 + 2] = -Math.random() * 115 + 10;
       }
       const pGeo = trackGeo(new THREE.BufferGeometry());
       pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-      const pMat = trackMat(new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.12, transparent: true, opacity: 0.65 }));
+      const pMat = trackMat(new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.12, transparent: true, opacity: 0.7 }));
       scene.add(new THREE.Points(pGeo, pMat));
-
-      const camCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 1.5, 8.0),
-        new THREE.Vector3(0.4, 1.6, -6.5),
-        new THREE.Vector3(0.2, 2.0, -19.0),
-        new THREE.Vector3(-0.6, 1.5, -34.5),
-        new THREE.Vector3(0.2, 1.6, -49.0),
-      ]);
-
-      const lookCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(2.0, 0.4, 0),
-        new THREE.Vector3(-3.5, 0.2, -14),
-        new THREE.Vector3(0, 0.4, -28),
-        new THREE.Vector3(3.2, 0.2, -42),
-        new THREE.Vector3(-2.4, 0.3, -56),
-      ]);
 
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
-      let mouseX = 0;
-      let mouseY = 0;
+      let downPos = { x: 0, y: 0 };
 
-      const onPointerMove = (e: PointerEvent) => {
-        mouseX = (e.clientX / window.innerWidth) * 2 - 1;
-        mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+      const onPointerDown = (e: PointerEvent) => {
+        downPos = { x: e.clientX, y: e.clientY };
       };
-      window.addEventListener("pointermove", onPointerMove);
-
-      const onClick = (e: MouseEvent) => {
-        if (!inspectRef.current) return;
+      const onPointerUp = (e: PointerEvent) => {
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
         pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
         pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(pointer, camera);
         const hits = raycaster.intersectObjects(interactiveMeshes.map((m) => m.mesh), false);
         if (hits.length > 0) {
-          const hitObj = hits[0].object;
-          const found = interactiveMeshes.find((m) => m.mesh === hitObj);
-          if (found) {
-            selectRef.current?.(found.payload);
-          }
+          const found = interactiveMeshes.find((m) => m.mesh === hits[0].object);
+          if (found) selectRef.current?.(found.payload);
         }
       };
-      renderer.domElement.addEventListener("click", onClick);
+      const onPointerMove = (e: PointerEvent) => {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(interactiveMeshes.map((m) => m.mesh), false);
+        renderer!.domElement.style.cursor = hits.length > 0 ? "pointer" : "grab";
+      };
+
+      renderer.domElement.addEventListener("pointerdown", onPointerDown);
+      renderer.domElement.addEventListener("pointerup", onPointerUp);
+      renderer.domElement.addEventListener("pointermove", onPointerMove);
 
       const onVisibilityChange = () => {
         isHidden = document.hidden;
@@ -459,8 +538,8 @@ export default function FullSite3DWorld({
       window.addEventListener("resize", onResize);
 
       const startTime = performance.now();
-      const targetPos = new THREE.Vector3();
-      const targetLook = new THREE.Vector3();
+      const desiredPos = new THREE.Vector3();
+      const desiredTarget = new THREE.Vector3();
 
       const animate = () => {
         animId = requestAnimationFrame(animate);
@@ -473,34 +552,32 @@ export default function FullSite3DWorld({
         avatarRing.rotation.x = t * 0.55;
         avatarRing.rotation.y = t * 0.35;
 
-        expGroup.rotation.y = Math.sin(t * 0.25) * 0.12;
-        projGroup.rotation.y = t * 0.11;
-        skillGroup.rotation.y = -t * 0.16;
-        globeGroup.rotation.y = t * 0.16;
+        sunCore.rotation.y = t * 0.25;
+        planets.forEach((p) => {
+          const a = p.baseAngle + t * 0.12;
+          p.group.position.set(Math.cos(a) * p.r, p.y + Math.sin(t + p.baseAngle) * 0.15, Math.sin(a) * p.r);
+          p.mesh.rotation.y = t * 0.5;
+        });
 
-        if (inspectRef.current && controls) {
-          controls.enabled = true;
-          controls.update();
-        } else {
-          if (controls) controls.enabled = false;
-          const docH = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-          let progress = Math.min(Math.max(window.scrollY / docH, 0), 1);
-          if (zoneRef.current !== null) {
-            progress = Math.min(Math.max(zoneRef.current / 4, 0), 1);
+        techMeshes.forEach((m, idx) => {
+          m.rotation.y = t * 0.45 + idx * 0.4;
+          m.rotation.x = Math.sin(t + idx) * 0.15;
+        });
+
+        earth.rotation.y += 0.0025;
+        earthWire.rotation.y -= 0.0015;
+
+        const st = STATION_CAMERAS[stationRef.current] || STATION_CAMERAS[0];
+        if (!orbitRef.current || transitionRef.current) {
+          desiredPos.set(st.pos[0], st.pos[1], st.pos[2]);
+          desiredTarget.set(st.target[0], st.target[1], st.target[2]);
+          camera.position.lerp(desiredPos, 0.11);
+          controls?.target.lerp(desiredTarget, 0.11);
+          if (camera.position.distanceTo(desiredPos) < 0.08) {
+            transitionRef.current = false;
           }
-
-          camCurve.getPointAt(progress, targetPos);
-          lookCurve.getPointAt(progress, targetLook);
-
-          if (!reducedMotion) {
-            targetPos.x += mouseX * 0.55;
-            targetPos.y -= mouseY * 0.3;
-          }
-
-          camera.position.lerp(targetPos, 0.06);
-          camera.lookAt(targetLook);
         }
-
+        controls?.update();
         renderer?.render(scene, camera);
       };
 
@@ -508,10 +585,11 @@ export default function FullSite3DWorld({
 
       return () => {
         cancelAnimationFrame(animId);
-        window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("resize", onResize);
         document.removeEventListener("visibilitychange", onVisibilityChange);
-        renderer?.domElement.removeEventListener("click", onClick);
+        renderer?.domElement.removeEventListener("pointerdown", onPointerDown);
+        renderer?.domElement.removeEventListener("pointerup", onPointerUp);
+        renderer?.domElement.removeEventListener("pointermove", onPointerMove);
         renderer?.domElement.removeEventListener("webglcontextlost", onContextLost);
         controls?.dispose();
         geometries.forEach((g) => g.dispose());
@@ -520,17 +598,15 @@ export default function FullSite3DWorld({
         renderer?.dispose();
       };
     } catch {
-      // Graceful fallback if WebGL unavailable
+      // Fallback handled in UI
     }
   }, []);
 
   return (
     <div
       ref={containerRef}
-      aria-hidden={!inspectMode}
-      className={`fixed inset-0 transition-opacity duration-500 ${
-        inspectMode ? "z-30 cursor-grab active:cursor-grabbing" : "pointer-events-none z-0"
-      }`}
+      aria-label="Interactive 3D Developer Universe Canvas"
+      className="fixed inset-0 z-0"
     />
   );
 }

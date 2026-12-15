@@ -1,33 +1,28 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import {
   Award,
-  BookOpen,
   Box,
   Briefcase,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Code2,
-  Compass,
   ExternalLink,
-  Eye,
+  FileText,
   GitBranch,
   Globe,
-  GraduationCap,
   Layers,
   Mail,
   MapPin,
-  Menu,
   Phone,
   Rocket,
   Send,
   Sparkles,
-  Trophy,
   X,
 } from "lucide-react";
 
-import Contact3DGlobe from "@/components/Contact3DGlobe";
 import FullSite3DWorld, { Selected3DObject } from "@/components/FullSite3DWorld";
 import ProjectCard, { ProjectItem } from "@/components/ProjectCard";
 import SkillsShowcase from "@/components/SkillsShowcase";
@@ -199,111 +194,111 @@ const PROJECTS: ProjectItem[] = [
   },
 ];
 
-const STUDY_GUIDES = [
+const MILESTONES = [
   {
-    name: "ALL-PYQ-Papers",
-    desc: "Curated archive of State Board, CBSE, JEE, UPSC-CSE, CAPF, CDS & NDA previous year papers.",
-    url: "https://github.com/Shabber10/ALL-PYQ-Papers",
+    id: "ropods",
+    title: "AI Automation Intern — ROPODS",
+    period: "Jan 2026 – Apr 2026 · Bengaluru",
+    badge: "Internship",
+    points: [
+      "Automated QA test-case and validation dataset workflows using Python, Pytest, and AI-assisted generation tools.",
+      "Executed Android validation scripts using Appium, debugging element locators and inspecting device logs.",
+      "Maintained reproducible regression suites across mobile and web builds using Git & GitHub.",
+    ],
   },
   {
-    name: "DSA-in-Python",
-    desc: "Data Structures & Algorithms implemented cleanly in Python for technical interviews.",
-    url: "https://github.com/Shabber10/DSA-in-Python",
+    id: "parul",
+    title: "B.Tech CSE (AI & DS) — Parul University",
+    period: "2022 – 2026 · Vadodara, Gujarat",
+    badge: "7.26 CGPA · No Backlogs",
+    points: [
+      "Coursework in Data Structures, Algorithms, DBMS, Machine Learning, Operating Systems, and Cloud Computing.",
+      "Intermediate (MPC) at Sri Chaitanya Junior College, Kurnool (2020–2022); SSC at Keshava Reddy Residential School (2020).",
+    ],
   },
   {
-    name: "PYTHON",
-    desc: "Structured Python programming notes from fundamentals to OOP and scripting.",
-    url: "https://github.com/Shabber10/PYTHON",
-  },
-  {
-    name: "FLASK",
-    desc: "Flask fundamentals, routing, templates, REST APIs, and database integration.",
-    url: "https://github.com/Shabber10/FLASK",
-  },
-  {
-    name: "MySQL",
-    desc: "Comprehensive MySQL notes covering setup, constraints, CRUD, joins, and queries.",
-    url: "https://github.com/Shabber10/MySQL",
-  },
-];
-
-const CERTIFICATIONS = [
-  { name: "Cisco Python Essentials 1 & 2", url: "https://www.credly.com/users/shabber10" },
-  { name: "Infosys Database & SQL", url: "https://www.credly.com/users/shabber10" },
-  { name: "Udemy Generative AI", url: "https://github.com/Shabber10" },
-];
-
-const ACHIEVEMENTS = [
-  {
-    title: "Codegnan Hackathon Winner (Team Lead)",
-    detail: "Led team to build and win with KisanDirect — full-stack farmer-to-consumer marketplace.",
-  },
-  {
-    title: "Hacktoberfest 2023 Contributor",
-    detail: "Contributed merged open-source pull requests across community repositories.",
-  },
-  {
-    title: "Google Cloud Innovator & Arcade Participant",
-    detail: "Completed cloud infrastructure, container, and AI hands-on labs.",
+    id: "codegnan",
+    title: "Codegnan Hackathon Winner & Credentials",
+    period: "2023 – 2026",
+    badge: "Team Lead",
+    points: [
+      "Led team to win Codegnan Hackathon with KisanDirect (full-stack farmer-to-consumer marketplace).",
+      "Hacktoberfest 2023 Contributor & Google Cloud Innovator / Arcade Participant.",
+      "Certifications: Cisco Python Essentials 1 & 2, Infosys Database & SQL, Udemy Generative AI.",
+    ],
   },
 ];
 
-const ZONES = [
-  { label: "01 Workspace", href: "#about", zone: 0 },
-  { label: "02 Journey", href: "#experience", zone: 1 },
-  { label: "03 Universe", href: "#projects", zone: 2 },
-  { label: "04 Galaxy", href: "#skills", zone: 3 },
-  { label: "05 Planet", href: "#contact", zone: 4 },
+const STATIONS = [
+  { id: 0, label: "01 Workspace", short: "Workspace" },
+  { id: 1, label: "02 Journey", short: "Journey" },
+  { id: 2, label: "03 Universe", short: "Projects" },
+  { id: 3, label: "04 Galaxy", short: "Skills" },
+  { id: 4, label: "05 Planet", short: "Contact" },
 ];
 
 export default function Home() {
-  const [filter, setFilter] = useState<"All" | "AI & Agents" | "Full-Stack" | "Mobile">("All");
-  const [selectedTech, setSelectedTech] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"3d" | "classic">("3d");
+  const [station, setStation] = useState(0);
+  const [activeMilestone, setActiveMilestone] = useState(MILESTONES[0]);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const [inspectMode, setInspectMode] = useState(false);
-  const [targetZone, setTargetZone] = useState<number | null>(null);
+  const [selectedTech, setSelectedTech] = useState<string | null>(null);
   const [contactForm, setContactForm] = useState({ name: "", email: "", message: "" });
   const [contactSent, setContactSent] = useState(false);
 
-  const visibleProjects = PROJECTS.filter((p) => {
-    const catOk = filter === "All" || p.category === filter;
-    const techOk =
-      !selectedTech ||
-      p.techStack.some((t) => t.toLowerCase().includes(selectedTech.toLowerCase()));
-    return catOk && techOk;
-  });
+  // Wheel & Keyboard navigation between the 5 3D stations
+  useEffect(() => {
+    if (viewMode !== "3d") return;
+    let lock = false;
 
-  const navLinks = [
-    { href: "#about", label: "Workspace" },
-    { href: "#experience", label: "Journey" },
-    { href: "#projects", label: "Projects" },
-    { href: "#skills", label: "Skills" },
-    { href: "#credentials", label: "Credentials" },
-    { href: "#contact", label: "Contact" },
-  ];
+    const onWheel = (e: WheelEvent) => {
+      if (selectedProject) return;
+      if (Math.abs(e.deltaY) < 35 || lock) return;
+      lock = true;
+      setStation((s) => (e.deltaY > 0 ? Math.min(4, s + 1) : Math.max(0, s - 1)));
+      setTimeout(() => {
+        lock = false;
+      }, 650);
+    };
 
-  const jumpToZone = (z: { href: string; zone: number }) => {
-    setInspectMode(false);
-    setTargetZone(z.zone);
-    const el = document.querySelector(z.href);
-    el?.scrollIntoView({ behavior: "smooth" });
-    setTimeout(() => setTargetZone(null), 900);
-  };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedProject(null);
+      if (selectedProject) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        setStation((s) => Math.min(4, s + 1));
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        setStation((s) => Math.max(0, s - 1));
+      }
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [viewMode, selectedProject]);
 
   const handleSelect3DObject = (obj: Selected3DObject) => {
     if (obj.type === "project") {
       const found = PROJECTS.find((p) => p.id === obj.id);
       if (found) {
-        setInspectMode(false);
+        setStation(2);
         setSelectedProject(found);
       }
     } else if (obj.type === "milestone") {
-      jumpToZone(ZONES[1]);
+      const ms = MILESTONES.find((m) => m.id === obj.id);
+      if (ms) {
+        setStation(1);
+        setActiveMilestone(ms);
+      }
+    } else if (obj.type === "tech") {
+      setStation(3);
+      setSelectedTech(obj.id);
     } else if (obj.type === "workspace") {
-      jumpToZone(ZONES[0]);
+      setStation(0);
     } else if (obj.type === "contact") {
-      jumpToZone(ZONES[4]);
+      setStation(4);
     }
   };
 
@@ -318,65 +313,52 @@ export default function Home() {
     setTimeout(() => setContactSent(false), 4000);
   };
 
+  const matchingTechProjects = selectedTech
+    ? PROJECTS.filter((p) =>
+        p.techStack.some((t) => t.toLowerCase().includes(selectedTech.toLowerCase()))
+      )
+    : [];
+
   return (
     <div className="relative min-h-screen bg-[#050816] text-slate-50">
       {/* Persistent Full-Viewport 3D Developer Universe */}
       <FullSite3DWorld
-        inspectMode={inspectMode}
-        targetZone={targetZone}
+        activeStation={station}
+        freeOrbit={viewMode === "3d"}
         onSelectObject={handleSelect3DObject}
       />
 
-      {/* Top Glass Navigation */}
-      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#050816]/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <a href="#" className="flex items-center gap-2.5">
+      {/* Top Glass Header */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-slate-800/70 bg-[#050816]/75 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6">
+          <div className="flex items-center gap-2.5">
             <img
               src="/avatar.png"
               alt="Shabber Hussain"
-              className="h-9 w-9 rounded-xl border border-cyan-400/40 object-cover shadow-sm"
+              className="h-8 w-8 rounded-lg border border-cyan-400/50 object-cover"
             />
             <div>
-              <span className="block text-sm font-bold tracking-tight text-white">
-                Shabber Hussain
-              </span>
-              <span className="block text-[11px] font-medium text-cyan-400">
-                3D Developer Universe
+              <span className="block text-xs font-bold text-white sm:text-sm">Shabber Hussain</span>
+              <span className="hidden text-[10px] font-medium text-cyan-400 sm:block">
+                Python Full Stack · AI &amp; GenAI · Mobile Developer
               </span>
             </div>
-          </a>
+          </div>
 
-          <nav className="hidden items-center gap-6 md:flex" aria-label="Primary navigation">
-            {navLinks.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={() => setInspectMode(false)}
-                className="text-xs font-semibold text-slate-300 transition-colors hover:text-cyan-400"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setInspectMode((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                inspectMode
-                  ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
-                  : "border-cyan-400/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20"
-              }`}
+              onClick={() => setViewMode((m) => (m === "3d" ? "classic" : "3d"))}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
             >
-              <Box className="h-3.5 w-3.5" />
-              {inspectMode ? "Exit 3D Orbit" : "Explore 3D World"}
+              {viewMode === "3d" ? <FileText className="h-3.5 w-3.5" /> : <Box className="h-3.5 w-3.5" />}
+              {viewMode === "3d" ? "Classic Resume View" : "Back to 3D Universe"}
             </button>
             <a
               href="https://github.com/Shabber10"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-slate-500"
+              className="hidden items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-slate-500 sm:inline-flex"
             >
               <GitBranch className="h-3.5 w-3.5" />
               GitHub
@@ -391,516 +373,344 @@ export default function Home() {
               LinkedIn
             </a>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setMobileMenu((v) => !v)}
-            aria-label="Toggle navigation"
-            className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-200 md:hidden"
-          >
-            {mobileMenu ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
         </div>
-
-        {mobileMenu && (
-          <div className="border-t border-slate-800 bg-[#050816]/95 px-4 py-3 md:hidden">
-            <div className="flex flex-col gap-2">
-              {navLinks.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => {
-                    setMobileMenu(false);
-                    setInspectMode(false);
-                  }}
-                  className="rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
       </header>
 
-      {/* 3D Orbit Inspect Mode Banner */}
-      {inspectMode && (
-        <div className="fixed left-1/2 top-20 z-40 -translate-x-1/2 rounded-2xl border border-cyan-400/40 bg-[#0a0f24]/90 px-4 py-2.5 text-center shadow-xl backdrop-blur-md">
-          <p className="text-xs font-bold text-cyan-200">
-            3D Universe Orbit Active — Drag to orbit, Scroll to zoom, Click any 3D Project or Milestone to inspect
-          </p>
-        </div>
-      )}
-
-      {/* Floating 3D Universe HUD */}
-      <div className="fixed bottom-4 right-4 z-40 flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-700/80 bg-[#0a0f24]/90 p-1.5 shadow-xl backdrop-blur-md">
-        <button
-          type="button"
-          onClick={() => setInspectMode((v) => !v)}
-          className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
-            inspectMode
-              ? "bg-emerald-500 text-slate-950"
-              : "bg-blue-600 text-white hover:bg-blue-500"
-          }`}
-        >
-          {inspectMode ? <Eye className="h-3.5 w-3.5" /> : <Compass className="h-3.5 w-3.5" />}
-          {inspectMode ? "Show UI" : "3D Orbit"}
-        </button>
-        {ZONES.map((z) => (
-          <button
-            key={z.label}
-            type="button"
-            onClick={() => jumpToZone(z)}
-            className="hidden rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-blue-500/20 hover:text-cyan-300 sm:inline-block cursor-pointer"
-          >
-            {z.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Spatial UI Layer */}
-      <main
-        className={`relative z-10 mx-auto max-w-6xl space-y-24 px-4 py-10 transition-opacity duration-300 sm:px-6 sm:py-16 ${
-          inspectMode ? "pointer-events-none opacity-0" : "opacity-100"
-        }`}
-      >
-        {/* Environment 01: Developer Workspace */}
-        <section id="about" className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="lg:col-span-7"
-          >
-            <Tilt3DCard intensity={4}>
-              <div className="universe-glass space-y-6 rounded-3xl p-6 sm:p-8">
-                <div className="flex flex-wrap items-center gap-4">
-                  <img
-                    src="/avatar.png"
-                    alt="Shabber Hussain profile"
-                    className="h-20 w-20 rounded-2xl border-2 border-cyan-400/50 object-cover shadow-lg"
-                  />
-                  <div className="space-y-1">
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-0.5 text-[11px] font-semibold text-cyan-300">
-                      <Sparkles className="h-3 w-3" />
-                      Environment 01 · Developer Workspace
-                    </div>
-                    <h2 className="text-lg font-bold text-white">Shabber Hussain</h2>
-                    <p className="text-xs font-medium text-blue-300">
-                      Python Full Stack Developer | AI &amp; GenAI Developer | Mobile Application Developer
-                    </p>
-                  </div>
+      {/* === 3D UNIVERSE SPATIAL HUD MODE === */}
+      {viewMode === "3d" ? (
+        <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-end gap-3 pt-16 pb-3 px-3 sm:justify-between sm:px-6 sm:pb-4">
+          {/* Active Station Compact Glass Card (Left / Bottom-Left so 3D Scene stays center-stage!) */}
+          <div className="max-w-md pointer-events-auto sm:my-auto">
+            {station === 0 && (
+              <div className="universe-glass space-y-3.5 rounded-3xl p-5 sm:p-6">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-0.5 text-[11px] font-semibold text-cyan-300">
+                  <Sparkles className="h-3 w-3" />
+                  01 · Developer Workspace
                 </div>
-
-                <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl sm:leading-[1.15]">
-                  Engineering{" "}
+                <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                  Building{" "}
                   <span className="bg-gradient-to-r from-cyan-400 via-blue-400 to-violet-400 bg-clip-text text-transparent">
                     Full-Stack, GenAI &amp; Mobile
                   </span>{" "}
-                  Applications.
+                  Systems.
                 </h1>
-
-                <p className="text-sm leading-relaxed text-slate-300">
-                  2026 B.Tech CSE (AI &amp; DS) graduate from Parul University (<strong>7.26 CGPA</strong>, No Backlogs) and former{" "}
-                  <strong>AI Automation Intern at ROPODS (SoC Optimum Pvt. Ltd.)</strong>, building production web platforms, automated QA suites, and cross-platform Android apps.
+                <p className="text-xs leading-relaxed text-slate-300">
+                  2026 B.Tech CSE (AI &amp; DS) graduate from Parul University (<strong>7.26 CGPA</strong>) and former{" "}
+                  <strong>AI Automation Intern at ROPODS</strong>. Drag anywhere in the 3D scene to orbit around my workstation, or scroll to fly through all 5 environments.
                 </p>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <a
-                    href="#projects"
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-blue-500"
-                  >
-                    <Rocket className="h-4 w-4" />
-                    Explore Projects
-                  </a>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-xl border border-slate-700/80 bg-slate-900/60 p-2 text-center">
+                    <p className="text-sm font-extrabold text-white">7.26</p>
+                    <p className="text-[10px] text-slate-400">CGPA</p>
+                  </div>
+                  <div className="rounded-xl border border-slate-700/80 bg-slate-900/60 p-2 text-center">
+                    <p className="text-sm font-extrabold text-white">40+</p>
+                    <p className="text-[10px] text-slate-400">Repos</p>
+                  </div>
+                  <div className="rounded-xl border border-slate-700/80 bg-slate-900/60 p-2 text-center">
+                    <p className="text-sm font-extrabold text-emerald-400">Winner</p>
+                    <p className="text-[10px] text-slate-400">Hackathon</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => setInspectMode(true)}
-                    className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-4 py-2.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/20 cursor-pointer"
+                    onClick={() => setStation(2)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer"
                   >
-                    <Box className="h-4 w-4" />
-                    Inspect 3D Universe
+                    <Rocket className="h-3.5 w-3.5" />
+                    Fly to Projects
                   </button>
                   <a
                     href="https://shabber-job-portal.onrender.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
-                    CareerPilot AI Live
+                    CareerPilot AI
                   </a>
                 </div>
+              </div>
+            )}
 
-                <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
-                  {[
-                    { label: "CGPA (CSE)", value: "7.26 / 10" },
-                    { label: "Internship", value: "ROPODS" },
-                    { label: "Public Repos", value: "40+" },
-                    { label: "Hackathon", value: "Winner" },
-                  ].map((stat) => (
-                    <div
-                      key={stat.label}
-                      className="rounded-xl border border-slate-700/70 bg-slate-900/60 px-3 py-2"
+            {station === 1 && (
+              <div className="universe-glass space-y-3.5 rounded-3xl p-5 sm:p-6">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-3 py-0.5 text-[11px] font-semibold text-violet-300">
+                  <Briefcase className="h-3 w-3" />
+                  02 · Career Journey (Click 3D Crystals)
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {MILESTONES.map((ms) => (
+                    <button
+                      key={ms.id}
+                      type="button"
+                      onClick={() => setActiveMilestone(ms)}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                        activeMilestone.id === ms.id
+                          ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                          : "border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500"
+                      }`}
                     >
-                      <p className="text-sm font-extrabold text-white">{stat.value}</p>
-                      <p className="text-[11px] font-medium text-slate-400">{stat.label}</p>
-                    </div>
+                      {ms.id === "ropods" ? "ROPODS" : ms.id === "parul" ? "Parul Univ" : "Codegnan"}
+                    </button>
                   ))}
                 </div>
-              </div>
-            </Tilt3DCard>
-          </motion.div>
-
-          <div className="hidden h-[360px] items-end justify-end lg:col-span-5 lg:flex">
-            <div className="universe-glass rounded-2xl px-4 py-2.5 text-right">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">
-                3D Spatial Camera Active
-              </p>
-              <p className="text-xs font-medium text-slate-300">
-                Scroll to fly through all 5 3D environments
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Environment 02: Career Journey */}
-        <section id="experience" className="space-y-6">
-          <div className="universe-glass inline-block rounded-2xl px-5 py-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-              Environment 02 · Career Journey
-            </span>
-            <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-              Industry Internship &amp; Academic Track
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <Tilt3DCard intensity={6}>
-              <div className="universe-glass flex h-full flex-col justify-between rounded-2xl p-6">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/30 bg-blue-500/15 px-2.5 py-1 text-xs font-semibold text-blue-300">
-                      <Briefcase className="h-3.5 w-3.5" />
-                      Internship Experience
-                    </span>
-                    <span className="font-mono text-xs text-slate-400">Jan 2026 – Apr 2026</span>
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-white">AI Automation Intern</h3>
-                    <p className="text-xs font-semibold text-cyan-300">
-                      ROPODS (SoC Optimum Pvt. Ltd.) · Bengaluru, India
-                    </p>
-                  </div>
-                  <ul className="space-y-2 text-xs leading-relaxed text-slate-300">
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                      Automated QA test-case and validation dataset workflows using Python, Pytest, and AI-assisted generation tools, significantly accelerating manual test preparation.
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                      Executed automated validation scripts on Android applications using Appium, debugging element locators and inspecting device logs across test runs.
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                      Maintained reproducible regression suites across mobile and web builds using Git and GitHub pull requests.
-                    </li>
-                  </ul>
+                <div>
+                  <span className="text-[11px] font-semibold text-emerald-400">{activeMilestone.badge}</span>
+                  <h2 className="text-lg font-extrabold text-white">{activeMilestone.title}</h2>
+                  <p className="text-xs text-slate-400">{activeMilestone.period}</p>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-800 pt-3">
-                  {["Python", "Pytest", "Appium", "Selenium", "Git", "GitHub"].map((t) => (
-                    <span
-                      key={t}
-                      className="rounded-md border border-slate-700 bg-slate-900/70 px-2 py-0.5 text-[11px] font-medium text-slate-300"
-                    >
-                      {t}
-                    </span>
+                <ul className="space-y-1.5 text-xs text-slate-300">
+                  {activeMilestone.points.map((pt) => (
+                    <li key={pt} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      <span>{pt}</span>
+                    </li>
                   ))}
-                </div>
-              </div>
-            </Tilt3DCard>
-
-            <Tilt3DCard intensity={6}>
-              <div className="universe-glass flex h-full flex-col justify-between rounded-2xl p-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-violet-400/30 bg-violet-500/15 px-2.5 py-1 text-xs font-semibold text-violet-300">
-                      <GraduationCap className="h-3.5 w-3.5" />
-                      Education
-                    </span>
-                    <span className="font-mono text-xs text-slate-400">2020 – 2026</span>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="rounded-xl border border-slate-700/80 bg-slate-900/60 p-3.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-bold text-white">
-                          B.Tech in Computer Science Engineering (AI &amp; DS)
-                        </h3>
-                        <span className="rounded bg-blue-500/20 px-2 py-0.5 text-[11px] font-bold text-blue-300">
-                          7.26 CGPA
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs text-slate-400">
-                        Parul University, Vadodara, Gujarat · 2022 – 2026 (No Backlogs)
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3.5">
-                      <h4 className="text-xs font-bold text-white">Intermediate (MPC)</h4>
-                      <p className="mt-0.5 text-xs text-slate-400">
-                        Sri Chaitanya Junior College, Kurnool, AP · 2020 – 2022
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3.5">
-                      <h4 className="text-xs font-bold text-white">Secondary School Certificate (SSC)</h4>
-                      <p className="mt-0.5 text-xs text-slate-400">
-                        Keshava Reddy Residential School, Nandyala, AP · 2020
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </Tilt3DCard>
-          </div>
-        </section>
-
-        {/* Environment 03: Project Universe */}
-        <section id="projects" className="space-y-6">
-          <div className="universe-glass flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                Environment 03 · Project Universe
-              </span>
-              <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-                Projects &amp; Live Deployments
-              </h2>
-              {selectedTech && (
-                <div className="mt-2 flex items-center gap-2 text-xs text-cyan-300">
-                  <span>Filtered by technology: <strong>{selectedTech}</strong></span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTech(null)}
-                    className="rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700 cursor-pointer"
-                  >
-                    Clear
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {(["All", "AI & Agents", "Full-Stack", "Mobile"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setFilter(tab)}
-                  className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                    filter === tab
-                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
-                      : "border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500"
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {visibleProjects.map((project) => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                highlighted={Boolean(selectedTech)}
-                onSelect={(p) => setSelectedProject(p)}
-              />
-            ))}
-          </div>
-        </section>
-
-        {/* Environment 04: Technology Galaxy */}
-        <section id="skills" className="space-y-6">
-          <div className="universe-glass inline-block rounded-2xl px-5 py-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-              Environment 04 · Technology Galaxy
-            </span>
-            <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-              Technical Skills &amp; Architecture
-            </h2>
-          </div>
-          <TechBallGrid
-            selectedTech={selectedTech}
-            onSelectTech={(tech) => {
-              setSelectedTech(tech);
-              if (tech) {
-                document.querySelector("#projects")?.scrollIntoView({ behavior: "smooth" });
-              }
-            }}
-          />
-          <SkillsShowcase selectedTech={selectedTech} onSelectTech={setSelectedTech} />
-        </section>
-
-        {/* Credentials & Open Source Study Guides */}
-        <section id="credentials" className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-6">
-            <div className="universe-glass inline-flex items-center gap-2 rounded-2xl px-4 py-2.5">
-              <Trophy className="h-5 w-5 text-cyan-400" />
-              <h2 className="text-xl font-extrabold text-white">
-                Achievements &amp; Certifications
-              </h2>
-            </div>
-
-            <div className="space-y-3">
-              {ACHIEVEMENTS.map((ach) => (
-                <Tilt3DCard key={ach.title} intensity={5}>
-                  <div className="universe-glass rounded-2xl p-4">
-                    <h3 className="text-sm font-bold text-white">{ach.title}</h3>
-                    <p className="mt-1 text-xs text-slate-300">{ach.detail}</p>
-                  </div>
-                </Tilt3DCard>
-              ))}
-            </div>
-
-            <div className="universe-glass rounded-2xl p-4">
-              <div className="mb-2.5 flex items-center gap-2">
-                <Award className="h-4 w-4 text-emerald-400" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                  Verified Certifications
-                </h3>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {CERTIFICATIONS.map((cert) => (
-                  <a
-                    key={cert.name}
-                    href={cert.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
-                  >
-                    {cert.name}
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-4 lg:col-span-6">
-            <div className="universe-glass inline-flex items-center gap-2 rounded-2xl px-4 py-2.5">
-              <BookOpen className="h-5 w-5 text-violet-400" />
-              <h2 className="text-xl font-extrabold text-white">
-                Open-Source Study Guides
-              </h2>
-            </div>
-
-            <div className="space-y-2.5">
-              {STUDY_GUIDES.map((guide) => (
+                </ul>
                 <a
-                  key={guide.name}
-                  href={guide.url}
+                  href="https://www.credly.com/users/shabber10"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="universe-glass flex items-center justify-between gap-3 rounded-2xl p-4 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:underline"
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Code2 className="h-4 w-4 text-cyan-400" />
-                      <h3 className="text-sm font-bold text-white">{guide.name}</h3>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-300">{guide.desc}</p>
-                  </div>
-                  <ExternalLink className="h-4 w-4 shrink-0 text-slate-400" />
+                  <Award className="h-3.5 w-3.5" />
+                  Verify Badges on Credly
                 </a>
-              ))}
-            </div>
-          </div>
-        </section>
+              </div>
+            )}
 
-        {/* Environment 05: Contact Planet */}
-        <section id="contact" className="universe-glass rounded-3xl p-6 sm:p-8">
-          <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-12">
-            <div className="space-y-4 md:col-span-7">
-              <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                Environment 05 · Contact Planet
-              </span>
-              <h2 className="text-2xl font-extrabold text-white sm:text-3xl">
-                Let&apos;s build something impactful together.
-              </h2>
-              <p className="flex items-center gap-1.5 text-xs text-slate-300">
-                <MapPin className="h-3.5 w-3.5 text-emerald-400" />
-                Hyderabad, Telangana, India · Open to relocation across India
-              </p>
+            {station === 2 && (
+              <div className="universe-glass space-y-3 rounded-3xl p-5">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-0.5 text-[11px] font-semibold text-cyan-300">
+                  <Rocket className="h-3 w-3" />
+                  03 · Project Universe (Click any 3D Planet)
+                </div>
+                <h2 className="text-lg font-extrabold text-white">8 Deployed &amp; Open-Source Systems</h2>
+                <p className="text-xs text-slate-300">
+                  Click any orbiting 3D planet in the scene—or select below—to inspect architecture, features, and live demos.
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {PROJECTS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setSelectedProject(p)}
+                      className="rounded-lg border border-slate-700 bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-cyan-400 hover:text-cyan-200 cursor-pointer"
+                    >
+                      {p.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
-              <form onSubmit={handleContactSubmit} className="space-y-3 pt-1">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <input
-                    required
-                    placeholder="Your Name"
-                    value={contactForm.name}
-                    onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                    className="rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
-                  />
-                  <input
-                    required
-                    type="email"
-                    placeholder="Your Email"
-                    value={contactForm.email}
-                    onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                    className="rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
-                  />
+            {station === 3 && (
+              <div className="universe-glass space-y-3 rounded-3xl p-5">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/30 bg-blue-500/10 px-3 py-0.5 text-[11px] font-semibold text-blue-300">
+                  <Code2 className="h-3 w-3" />
+                  04 · Technology Galaxy (Click any 3D Sphere)
                 </div>
-                <textarea
-                  required
-                  rows={3}
-                  placeholder="Message or role details..."
-                  value={contactForm.message}
-                  onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
-                />
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    Send Message
-                  </button>
-                  <a
-                    href="mailto:shabberhussain934@gmail.com"
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:border-slate-500"
-                  >
-                    <Mail className="h-3.5 w-3.5 text-cyan-400" />
-                    shabberhussain934@gmail.com
-                  </a>
-                  <a
-                    href="tel:+917899746857"
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:border-slate-500"
-                  >
-                    <Phone className="h-3.5 w-3.5 text-emerald-400" />
-                    +91 7899746857
-                  </a>
-                </div>
-                {contactSent && (
-                  <p className="text-xs font-medium text-emerald-400">
-                    Opening your mail client to deliver the message to shabberhussain934@gmail.com.
-                  </p>
+                <h2 className="text-lg font-extrabold text-white">
+                  {selectedTech ? `Projects using ${selectedTech}` : "Interactive 3D Tech Stack"}
+                </h2>
+                <p className="text-xs text-slate-300">
+                  {selectedTech
+                    ? "Click any matching project below to inspect its architecture:"
+                    : "Click any spinning 3D tech sphere in the galaxy to filter matching projects."}
+                </p>
+                {selectedTech ? (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {matchingTechProjects.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setSelectedProject(p)}
+                          className="rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-1 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+                        >
+                          {p.title}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTech(null)}
+                      className="text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      Reset selection
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5 text-[11px] text-slate-300">
+                    {["Python", "FastAPI", "Flask", "React", "Next.js", "PostgreSQL", "Playwright", "Gemini"].map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setSelectedTech(t)}
+                        className="rounded-lg border border-slate-700 bg-slate-900/70 px-2 py-0.5 hover:border-cyan-400 cursor-pointer"
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
                 )}
-              </form>
-            </div>
+              </div>
+            )}
 
-            <div className="md:col-span-5">
-              <div className="rounded-2xl border border-slate-700/80 bg-slate-950/60 p-2">
-                <Contact3DGlobe />
-                <p className="pb-1 text-center text-[11px] font-medium text-slate-400">
-                  Drag to rotate 3D Earth · Green beacon: Hyderabad, India
+            {station === 4 && (
+              <div className="universe-glass space-y-3 rounded-3xl p-5">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-semibold text-emerald-300">
+                  <MapPin className="h-3 w-3" />
+                  05 · Contact Planet (Hyderabad, India)
+                </div>
+                <h2 className="text-lg font-extrabold text-white">Let&apos;s Connect</h2>
+                <form onSubmit={handleContactSubmit} className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      required
+                      placeholder="Name"
+                      value={contactForm.name}
+                      onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                      className="rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-white placeholder:text-slate-400"
+                    />
+                    <input
+                      required
+                      type="email"
+                      placeholder="Email"
+                      value={contactForm.email}
+                      onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                      className="rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-white placeholder:text-slate-400"
+                    />
+                  </div>
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="Message..."
+                    value={contactForm.message}
+                    onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-white placeholder:text-slate-400"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      Send
+                    </button>
+                    <a
+                      href="mailto:shabberhussain934@gmail.com"
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900/80 px-2.5 py-2 text-[11px] font-semibold text-slate-200"
+                    >
+                      <Mail className="h-3 w-3 text-cyan-400" />
+                      Email
+                    </a>
+                    <a
+                      href="tel:+917899746857"
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900/80 px-2.5 py-2 text-[11px] font-semibold text-slate-200"
+                    >
+                      <Phone className="h-3 w-3 text-emerald-400" />
+                      +91 7899746857
+                    </a>
+                  </div>
+                  {contactSent && (
+                    <p className="text-[11px] text-emerald-400">Opening mail client...</p>
+                  )}
+                </form>
+              </div>
+            )}
+          </div>
+
+          {/* Bottom 5-Environment 3D Navigation Dock */}
+          <div className="pointer-events-auto mx-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-slate-700/80 bg-[#0a0f24]/90 p-1.5 shadow-2xl backdrop-blur-md sm:gap-1.5">
+            <button
+              type="button"
+              onClick={() => setStation((s) => Math.max(0, s - 1))}
+              disabled={station === 0}
+              aria-label="Previous 3D environment"
+              className="rounded-xl p-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-30 cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            {STATIONS.map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setStation(st.id)}
+                className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                  station === st.id
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-300 hover:bg-slate-800 hover:text-cyan-300"
+                }`}
+              >
+                <span className="hidden sm:inline">{st.label}</span>
+                <span className="sm:hidden">{st.short}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setStation((s) => Math.min(4, s + 1))}
+              disabled={station === 4}
+              aria-label="Next 3D environment"
+              className="rounded-xl p-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-30 cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      ) : (
+        /* === CLASSIC ACCESSIBLE RESUME VIEW === */
+        <main className="relative z-10 mx-auto max-w-6xl space-y-12 px-4 pt-20 pb-16 sm:px-6">
+          <div className="universe-glass rounded-3xl p-6 sm:p-8">
+            <div className="flex flex-wrap items-center gap-4">
+              <img src="/avatar.png" alt="Shabber Hussain" className="h-16 w-16 rounded-2xl object-cover" />
+              <div>
+                <h1 className="text-2xl font-extrabold text-white">Shabber Hussain</h1>
+                <p className="text-xs font-medium text-cyan-300">
+                  Python Full Stack Developer | AI &amp; GenAI Developer | Mobile Application Developer
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  Hyderabad, India · shabberhussain934@gmail.com · +91 7899746857
                 </p>
               </div>
             </div>
           </div>
-        </section>
-      </main>
+
+          <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+            {MILESTONES.map((ms) => (
+              <Tilt3DCard key={ms.id} intensity={5}>
+                <div className="universe-glass h-full rounded-2xl p-5 space-y-2.5">
+                  <span className="inline-block rounded bg-blue-500/20 px-2 py-0.5 text-[11px] font-bold text-blue-300">
+                    {ms.badge}
+                  </span>
+                  <h2 className="text-base font-bold text-white">{ms.title}</h2>
+                  <p className="text-xs text-slate-400">{ms.period}</p>
+                  <ul className="space-y-1.5 text-xs text-slate-300">
+                    {ms.points.map((pt) => (
+                      <li key={pt}>• {pt}</li>
+                    ))}
+                  </ul>
+                </div>
+              </Tilt3DCard>
+            ))}
+          </section>
+
+          <section className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {PROJECTS.map((project) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                onSelect={(p) => setSelectedProject(p)}
+              />
+            ))}
+          </section>
+
+          <TechBallGrid selectedTech={selectedTech} onSelectTech={setSelectedTech} />
+          <SkillsShowcase selectedTech={selectedTech} onSelectTech={setSelectedTech} />
+        </main>
+      )}
 
       {/* Project Architecture Detail Modal */}
       {selectedProject && (
