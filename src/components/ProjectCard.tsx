@@ -11,6 +11,7 @@ export interface ProjectItem {
   status: "Live Deployed" | "Completed" | "Experimental";
   category: "AI & Agents" | "Full-Stack" | "Mobile";
   badge?: string;
+  problem: string;
   description: string;
   architecture: string;
   features: string[];

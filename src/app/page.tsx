@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Code2,
+  Copy,
   ExternalLink,
   FileText,
   GitBranch,
@@ -39,6 +40,7 @@ const PROJECTS: ProjectItem[] = [
     status: "Live Deployed",
     category: "AI & Agents",
     badge: "Live on Render",
+    problem: "Freshers spend hours manually tailoring resumes, scanning fragmented job boards, and tracking applications.",
     description:
       "Multi-user job discovery and application portal scraping company boards concurrently, generating tailored 1-page ATS PDFs with Playwright, multi-provider LLM routing (Gemini, Groq, OpenAI), HR directory outreach, and interview prep.",
     architecture:
@@ -61,6 +63,7 @@ const PROJECTS: ProjectItem[] = [
     status: "Live Deployed",
     category: "AI & Agents",
     badge: "Live on Render",
+    problem: "Extracting verified project/skill data from GitHub & LeetCode into a strict 1-page ATS PDF without fabrication.",
     description:
       "Automated ATS resume builder extracting candidate projects and skills from GitHub, portfolio sites, and LeetCode GraphQL into strict 1-page Playwright PDFs with JD-tailored and General modes.",
     architecture:
@@ -82,6 +85,7 @@ const PROJECTS: ProjectItem[] = [
     status: "Live Deployed",
     category: "Full-Stack",
     badge: "Hackathon Winner",
+    problem: "Small farmers lose margins to middlemen while urban buyers lack direct farm-to-doorstep produce access.",
     description:
       "Full-stack agricultural marketplace with role-based farmer, consumer, and admin portals, expanding hexagon-ring geolocation discovery, Razorpay checkout, Capacitor 8 Android app, and English/Telugu/Hindi localization.",
     architecture:
@@ -103,6 +107,7 @@ const PROJECTS: ProjectItem[] = [
     status: "Live Deployed",
     category: "AI & Agents",
     badge: "2,360+ NSE Stocks",
+    problem: "Retail investors need fast NSE market quotes, news, and structured AI insights in one unified dashboard.",
     description:
       "Real-time financial analytics dashboard covering 2,360+ NSE-listed companies with live market quotes, news feeds, corporate announcements, fuzzy search, and Gemini AI BUY/SELL/HOLD insights.",
     architecture:
@@ -123,6 +128,7 @@ const PROJECTS: ProjectItem[] = [
     date: "May – Jul 2026",
     status: "Live Deployed",
     category: "Full-Stack",
+    problem: "Reading printed/scanned multilingual documents aloud requires reliable OCR paired with natural neural speech.",
     description:
       "Multilingual speech and OCR web app combining Microsoft Edge Neural TTS, SSML pitch/speed control, Tesseract.js OCR with zoom/pan inspection, Web Audio API filtering, and Express caching.",
     architecture:
@@ -143,6 +149,7 @@ const PROJECTS: ProjectItem[] = [
     date: "2026",
     status: "Completed",
     category: "Mobile",
+    problem: "Standard to-do apps fail when users miss notifications or get distracted by other apps during focus blocks.",
     description:
       "Cross-platform productivity, habit, goal, and time-tracking Android application featuring native full-screen alarms, Pomodoro focus timer, app-blocking, and Excel schedule synchronization.",
     architecture:
@@ -162,6 +169,7 @@ const PROJECTS: ProjectItem[] = [
     date: "2026",
     status: "Completed",
     category: "Full-Stack",
+    problem: "Clinics need unified role-based scheduling and OTP-secured patient/doctor access instead of paper records.",
     description:
       "Hospital Management System with role-based doctor, patient, and admin dashboards, appointment scheduling, OTP email authentication, and modular TypeScript + PostgreSQL architecture.",
     architecture:
@@ -181,6 +189,7 @@ const PROJECTS: ProjectItem[] = [
     date: "2025",
     status: "Experimental",
     category: "AI & Agents",
+    problem: "Black-box loan approval ML models lack transparency for applicants and loan officers.",
     description:
       "Explainable machine learning web application using XGBoost and SHAP values to visualize feature attributions and transparent decision reasoning on loan approval datasets.",
     architecture:
@@ -259,7 +268,8 @@ export default function Home() {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [selectedTech, setSelectedTech] = useState<string | null>(null);
   const [contactForm, setContactForm] = useState({ name: "", email: "", message: "" });
-  const [contactSent, setContactSent] = useState(false);
+  const [contactNotice, setContactNotice] = useState("");
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
   useEffect(() => {
     if (viewMode !== "3d") return;
@@ -318,13 +328,26 @@ export default function Home() {
 
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const subject = encodeURIComponent(`Portfolio Inquiry from ${contactForm.name || "Recruiter"}`);
+    if (!contactForm.name.trim() || !contactForm.email.trim() || !contactForm.message.trim()) {
+      setContactNotice("Please fill in your name, email, and message.");
+      return;
+    }
+    const subject = encodeURIComponent(`Portfolio Inquiry from ${contactForm.name}`);
     const body = encodeURIComponent(
       `Name: ${contactForm.name}\nEmail: ${contactForm.email}\n\n${contactForm.message}`
     );
     window.location.href = `mailto:shabberhussain934@gmail.com?subject=${subject}&body=${body}`;
-    setContactSent(true);
-    setTimeout(() => setContactSent(false), 4000);
+    setContactNotice("Draft opened in your email app. If no mail app is configured, use Copy Email.");
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText("shabberhussain934@gmail.com");
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      setContactNotice("Email: shabberhussain934@gmail.com");
+    }
   };
 
   const matchingTechProjects = selectedTech
@@ -335,12 +358,16 @@ export default function Home() {
 
   return (
     <div className="relative min-h-screen bg-[#f8fafc] text-slate-900">
-      {/* Persistent Full-Viewport 3D Studio World */}
-      <FullSite3DWorld
-        activeStation={station}
-        freeOrbit={viewMode === "3d"}
-        onSelectObject={handleSelect3DObject}
-      />
+      {/* Persistent Full-Viewport 3D Studio World (desktop 3D mode only; hidden on mobile & Classic Resume View) */}
+      {viewMode === "3d" && (
+        <div className="hidden md:block">
+          <FullSite3DWorld
+            activeStation={station}
+            freeOrbit={true}
+            onSelectObject={handleSelect3DObject}
+          />
+        </div>
+      )}
 
       {/* Top Glass Header */}
       <header className="fixed inset-x-0 top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
@@ -363,10 +390,13 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setViewMode((m) => (m === "3d" ? "classic" : "3d"))}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer whitespace-nowrap"
             >
               {viewMode === "3d" ? <FileText className="h-3.5 w-3.5" /> : <Box className="h-3.5 w-3.5" />}
-              {viewMode === "3d" ? "Classic Resume View" : "Back to 3D Studio"}
+              <span className="hidden sm:inline">
+                {viewMode === "3d" ? "Classic Resume View" : "Back to 3D Studio"}
+              </span>
+              <span className="sm:hidden">{viewMode === "3d" ? "Resume" : "3D"}</span>
             </button>
             <a
               href="https://github.com/Shabber10"
@@ -392,8 +422,42 @@ export default function Home() {
 
       {/* === 3D STUDIO SPATIAL HUD MODE === */}
       {viewMode === "3d" ? (
-        <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-end gap-3 pt-16 pb-3 px-3 sm:justify-between sm:px-6 sm:pb-4">
-          <div className="max-w-md pointer-events-auto sm:my-auto">
+        <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-16 pb-3 px-3 sm:px-6 sm:pb-4">
+          {/* Deliberate Mobile-First Avatar Banner (md:hidden) */}
+          {station === 0 && (
+            <div className="pointer-events-auto mb-2 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-sm md:hidden">
+              <img
+                src="/avatar.png"
+                alt="Shabber Hussain"
+                className="h-14 w-14 shrink-0 rounded-xl border-2 border-blue-600/20 object-cover"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-slate-900">Shabber Hussain</p>
+                <p className="text-[11px] font-medium text-blue-600">
+                  Python Full Stack · AI &amp; GenAI · Mobile
+                </p>
+                <div className="mt-1 flex gap-2">
+                  <a
+                    href="https://github.com/Shabber10"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-semibold text-slate-700 underline"
+                  >
+                    GitHub
+                  </a>
+                  <a
+                    href="https://www.linkedin.com/in/shabber-hussain-0895711ab/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-semibold text-blue-600 underline"
+                  >
+                    LinkedIn
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
+          <div className="max-w-md pointer-events-auto my-auto overflow-y-auto max-h-[calc(100vh-140px)]">
             {station === 0 && (
               <div className="studio-panel space-y-3.5 rounded-3xl p-5 sm:p-6">
                 <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-[11px] font-semibold text-blue-700">
@@ -633,13 +697,14 @@ export default function Home() {
                       <Send className="h-3.5 w-3.5" />
                       Send
                     </button>
-                    <a
-                      href="mailto:shabberhussain934@gmail.com"
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-800"
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
                     >
-                      <Mail className="h-3 w-3 text-blue-600" />
-                      Email
-                    </a>
+                      <Copy className="h-3 w-3 text-blue-600" />
+                      {copiedEmail ? "Copied" : "Copy Email"}
+                    </button>
                     <a
                       href="tel:+917899746857"
                       className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-800"
@@ -648,8 +713,8 @@ export default function Home() {
                       +91 7899746857
                     </a>
                   </div>
-                  {contactSent && (
-                    <p className="text-[11px] font-medium text-emerald-700">Opening mail client...</p>
+                  {contactNotice && (
+                    <p className="text-[11px] font-medium text-blue-700">{contactNotice}</p>
                   )}
                 </form>
               </div>
@@ -779,7 +844,16 @@ export default function Home() {
               </button>
             </div>
 
-            <p className="mt-4 text-xs leading-relaxed text-slate-600">
+            <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/70 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">
+                Problem Solved
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-700">
+                {selectedProject.problem}
+              </p>
+            </div>
+
+            <p className="mt-3 text-xs leading-relaxed text-slate-600">
               {selectedProject.description}
             </p>
 

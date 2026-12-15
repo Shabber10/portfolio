@@ -18,11 +18,11 @@ interface FullSite3DWorldProps {
 }
 
 const STATION_CAMERAS: { pos: [number, number, number]; target: [number, number, number] }[] = [
-  { pos: [1.5, 1.4, 7.4], target: [1.3, 0.3, 0] },          // 01 Developer Workspace
-  { pos: [-11.5, 1.4, -14.5], target: [-12.2, 0.2, -22] },  // 02 Career & Education Pillars
-  { pos: [14.0, 2.2, -36.5], target: [14.2, 0.3, -46] },    // 03 Project Display Gallery (3D Screens)
-  { pos: [-12.0, 1.4, -62.0], target: [-12.0, 0.2, -72] },  // 04 Tech Stack Cubes
-  { pos: [12.8, 1.3, -90.5], target: [11.2, 0.2, -98] },    // 05 Contact Hub Globe
+  { pos: [0.2, 1.4, 7.6], target: [0.3, 0.3, 0] },           // 01 Developer Workspace (shifted right of HUD)
+  { pos: [-14.2, 1.6, -13.5], target: [-14.2, 0.3, -22] },   // 02 Career & Education Pillars
+  { pos: [11.2, 2.2, -35.0], target: [11.6, 0.3, -46] },     // 03 Project Display Gallery (all 8 screens clear of HUD)
+  { pos: [-14.4, 1.4, -61.0], target: [-14.2, 0.2, -72] },   // 04 Tech Stack Cubes (all 12 cubes clear of HUD)
+  { pos: [10.4, 1.3, -91.5], target: [10.0, 0.2, -98] },     // 05 Contact Hub Globe (compact, right of form)
 ];
 
 function makeStudioSkyTexture(): THREE.CanvasTexture {
@@ -81,62 +81,55 @@ function makeProjectScreenTexture(
   accent: string
 ): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 640;
-  canvas.height = 400;
+  canvas.width = 768;
+  canvas.height = 480;
   const ctx = canvas.getContext("2d")!;
 
-  // Clean light browser window
   ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, 640, 400);
+  ctx.fillRect(0, 0, 768, 480);
 
-  // Top browser chrome bar
   ctx.fillStyle = "#f1f5f9";
-  ctx.fillRect(0, 0, 640, 44);
+  ctx.fillRect(0, 0, 768, 48);
   ["#ef4444", "#f59e0b", "#10b981"].forEach((c, i) => {
     ctx.fillStyle = c;
     ctx.beginPath();
-    ctx.arc(26 + i * 20, 22, 6, 0, Math.PI * 2);
+    ctx.arc(28 + i * 22, 24, 7, 0, Math.PI * 2);
     ctx.fill();
   });
 
-  // Accent header stripe
   ctx.fillStyle = accent;
-  ctx.fillRect(0, 44, 640, 8);
+  ctx.fillRect(0, 48, 768, 10);
 
-  // Title & subtitle
   ctx.fillStyle = "#0f172a";
-  ctx.font = "bold 40px system-ui, sans-serif";
-  ctx.fillText(title, 36, 126);
+  ctx.font = "bold 48px system-ui, sans-serif";
+  ctx.fillText(title, 40, 140);
 
   ctx.fillStyle = accent;
-  ctx.font = "600 24px system-ui, sans-serif";
-  ctx.fillText(subtitle, 36, 168);
+  ctx.font = "600 28px system-ui, sans-serif";
+  ctx.fillText(subtitle, 40, 188);
 
-  // Mock UI layout preview cards
   ctx.fillStyle = "#f8fafc";
-  ctx.strokeStyle = "#e2e8f0";
+  ctx.strokeStyle = "#cbd5e1";
   ctx.lineWidth = 2;
-  ctx.fillRect(36, 200, 270, 96);
-  ctx.strokeRect(36, 200, 270, 96);
-  ctx.fillRect(324, 200, 280, 96);
-  ctx.strokeRect(324, 200, 280, 96);
+  ctx.fillRect(40, 224, 688, 120);
+  ctx.strokeRect(40, 224, 688, 120);
 
-  ctx.fillStyle = "#475569";
-  ctx.font = "600 18px monospace";
-  ctx.fillText(stack.slice(0, 36), 36, 344);
+  ctx.fillStyle = "#334155";
+  ctx.font = "600 24px monospace";
+  ctx.fillText(stack.slice(0, 42), 62, 294);
 
   ctx.fillStyle = accent;
-  ctx.fillRect(430, 322, 174, 42);
+  ctx.fillRect(490, 382, 238, 56);
   ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 17px system-ui, sans-serif";
-  ctx.fillText("CLICK TO OPEN", 452, 349);
+  ctx.font = "bold 22px system-ui, sans-serif";
+  ctx.fillText("INSPECT PROJECT", 514, 417);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-function makeTechCubeTexture(label: string, accent: string): THREE.CanvasTexture {
+function makeTechCubeTexture(label: string, category: string, accent: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 256;
@@ -146,7 +139,13 @@ function makeTechCubeTexture(label: string, accent: string): THREE.CanvasTexture
   ctx.fillRect(0, 0, 256, 256);
 
   ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, 256, 28);
+  ctx.fillRect(0, 0, 256, 44);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 17px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(category.toUpperCase(), 128, 22);
 
   ctx.strokeStyle = "#cbd5e1";
   ctx.lineWidth = 8;
@@ -154,9 +153,7 @@ function makeTechCubeTexture(label: string, accent: string): THREE.CanvasTexture
 
   ctx.fillStyle = "#0f172a";
   ctx.font = "bold 36px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(label, 128, 138);
+  ctx.fillText(label, 128, 146);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -351,7 +348,7 @@ export default function FullSite3DWorld({
 
       // === STATION 0 (z = 0): 3D STUDIO WORKSTATION ===
       const wsGroup = new THREE.Group();
-      wsGroup.position.set(2.1, 0, 0);
+      wsGroup.position.set(2.3, 0, 0);
       scene.add(wsGroup);
 
       const desk = new THREE.Mesh(
@@ -418,9 +415,10 @@ export default function FullSite3DWorld({
       avatarGroup.add(backFace);
 
       const avatarRing = new THREE.Mesh(
-        trackGeo(new THREE.TorusGeometry(1.18, 0.03, 12, 48)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0x059669, metalness: 0.5, roughness: 0.25 }))
+        trackGeo(new THREE.TorusGeometry(1.16, 0.014, 12, 48)),
+        trackMat(new THREE.MeshStandardMaterial({ color: 0x059669, metalness: 0.4, roughness: 0.3, transparent: true, opacity: 0.65 }))
       );
+      avatarRing.rotation.y = Math.PI * 0.42;
       avatarGroup.add(avatarRing);
 
       // === STATION 1 (z = -22, x = -12.2): 3D ARCHITECTURAL CAREER PILLARS ===
@@ -429,14 +427,14 @@ export default function FullSite3DWorld({
       scene.add(journeyGroup);
 
       const milestones = [
-        { id: "ropods", title: "ROPODS Intern", sub: "AI & QA Automation", badge: "JAN–APR 2026", color: "#2563eb", x: -2.7, h: 1.5 },
+        { id: "ropods", title: "ROPODS Intern", sub: "AI & QA Automation", badge: "JAN–APR 2026", color: "#2563eb", x: -2.8, h: 1.5 },
         { id: "parul", title: "Parul University", sub: "B.Tech CSE · 7.26 CGPA", badge: "2022–2026", color: "#059669", x: 0.2, h: 2.1 },
-        { id: "codegnan", title: "Codegnan Winner", sub: "Team Lead & Certs", badge: "HACKATHON + CREDS", color: "#4f46e5", x: 3.1, h: 1.8 },
+        { id: "codegnan", title: "Codegnan Winner", sub: "Team Lead & Certs", badge: "HACKATHON + CREDS", color: "#4f46e5", x: 3.2, h: 1.8 },
       ];
       milestones.forEach((ms) => {
         const pedestal = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(1.6, ms.h, 1.0)),
-          trackMat(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.1 }))
+          trackGeo(new THREE.BoxGeometry(1.8, ms.h, 1.0)),
+          trackMat(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.08 }))
         );
         pedestal.position.set(ms.x, -2.2 + ms.h / 2, 0);
         journeyGroup.add(pedestal);
@@ -445,10 +443,10 @@ export default function FullSite3DWorld({
         const frameMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
         const faceMat = trackMat(new THREE.MeshBasicMaterial({ map: tex }));
         const board = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(2.4, 1.5, 0.1)),
+          trackGeo(new THREE.BoxGeometry(2.7, 1.7, 0.1)),
           [frameMat, frameMat, frameMat, frameMat, faceMat, faceMat]
         );
-        board.position.set(ms.x, -2.2 + ms.h + 1.05, 0);
+        board.position.set(ms.x, -2.2 + ms.h + 1.15, 0);
         journeyGroup.add(board);
         interactiveMeshes.push({ mesh: board, payload: { type: "milestone", id: ms.id } });
       });
@@ -476,11 +474,11 @@ export default function FullSite3DWorld({
         const frameMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.4 }));
         const faceMat = trackMat(new THREE.MeshBasicMaterial({ map: tex }));
         const screen = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(2.35, 1.48, 0.08)),
+          trackGeo(new THREE.BoxGeometry(2.65, 1.66, 0.08)),
           [frameMat, frameMat, frameMat, frameMat, faceMat, faceMat]
         );
-        screen.position.set(Math.sin(angle) * 8.4, (0.5 - row) * 2.0 + 0.15, (1 - Math.cos(angle)) * 4.8);
-        screen.rotation.y = -angle * 0.8;
+        screen.position.set(Math.sin(angle) * 9.0, (0.5 - row) * 2.1 + 0.15, (1 - Math.cos(angle)) * 4.8);
+        screen.rotation.y = -angle * 0.72;
         projGroup.add(screen);
         interactiveMeshes.push({ mesh: screen, payload: { type: "project", id: p.id } });
       });
@@ -491,41 +489,42 @@ export default function FullSite3DWorld({
       scene.add(techGroup);
 
       const techItems = [
-        { label: "Python", match: "Python", color: "#2563eb" },
-        { label: "React", match: "React", color: "#0284c7" },
-        { label: "Next.js", match: "Next.js", color: "#0f172a" },
-        { label: "FastAPI", match: "FastAPI", color: "#059669" },
-        { label: "Flask", match: "Flask", color: "#475569" },
-        { label: "Node.js", match: "Node.js", color: "#16a34a" },
-        { label: "TypeScript", match: "TypeScript", color: "#1d4ed8" },
-        { label: "PostgreSQL", match: "PostgreSQL", color: "#0369a1" },
-        { label: "Playwright", match: "Playwright", color: "#0d9488" },
-        { label: "Pytest", match: "Pytest", color: "#4f46e5" },
-        { label: "Gemini AI", match: "Gemini", color: "#6d28d9" },
-        { label: "Tailwind", match: "Tailwind", color: "#0ea5e9" },
+        { label: "Python", cat: "Language", match: "Python", color: "#2563eb" },
+        { label: "TypeScript", cat: "Language", match: "TypeScript", color: "#1d4ed8" },
+        { label: "React", cat: "Frontend", match: "React", color: "#0284c7" },
+        { label: "Next.js", cat: "Frontend", match: "Next.js", color: "#0f172a" },
+        { label: "FastAPI", cat: "Backend", match: "FastAPI", color: "#059669" },
+        { label: "Flask", cat: "Backend", match: "Flask", color: "#475569" },
+        { label: "Node.js", cat: "Backend", match: "Node.js", color: "#16a34a" },
+        { label: "PostgreSQL", cat: "Database", match: "PostgreSQL", color: "#0369a1" },
+        { label: "Gemini AI", cat: "AI / GenAI", match: "Gemini", color: "#6d28d9" },
+        { label: "Playwright", cat: "Testing", match: "Playwright", color: "#0d9488" },
+        { label: "Pytest", cat: "Testing", match: "Pytest", color: "#4f46e5" },
+        { label: "Tailwind", cat: "Styling", match: "Tailwind", color: "#0ea5e9" },
       ];
-      const cubeGeo = trackGeo(new THREE.BoxGeometry(1.35, 1.35, 1.35));
+      const cubeGeo = trackGeo(new THREE.BoxGeometry(1.32, 1.32, 1.32));
+      const sideMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.05 }));
       const techCubes: { mesh: THREE.Mesh; phase: number }[] = [];
       techItems.forEach((item, idx) => {
         const col = idx % 4;
         const row = Math.floor(idx / 4);
-        const tex = trackTex(makeTechCubeTexture(item.label, item.color));
-        const mat = trackMat(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25, metalness: 0.1 }));
-        const cube = new THREE.Mesh(cubeGeo, mat);
-        cube.position.set((col - 1.5) * 2.25, (1 - row) * 1.9, idx % 2 === 0 ? 0.3 : -0.3);
+        const tex = trackTex(makeTechCubeTexture(item.label, item.cat, item.color));
+        const faceMat = trackMat(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25, metalness: 0.08 }));
+        const cube = new THREE.Mesh(cubeGeo, [sideMat, sideMat, sideMat, sideMat, faceMat, faceMat]);
+        cube.position.set((col - 1.5) * 2.2, (1 - row) * 1.85, idx % 2 === 0 ? 0.25 : -0.25);
         techGroup.add(cube);
         techCubes.push({ mesh: cube, phase: idx * 0.45 });
         interactiveMeshes.push({ mesh: cube, payload: { type: "tech", id: item.match } });
       });
 
-      // === STATION 4 (z = -98, x = +11.0): 3D CONTACT GLOBE ===
+      // === STATION 4 (z = -98, x = +12.6): COMPACT 3D CONTACT GLOBE ===
       const globeGroup = new THREE.Group();
-      globeGroup.position.set(11.0, 0.2, -98);
+      globeGroup.position.set(12.6, 0.2, -98);
       scene.add(globeGroup);
 
       const earthTex = trackTex(makeLightEarthTexture());
       const earth = new THREE.Mesh(
-        trackGeo(new THREE.SphereGeometry(2.05, 36, 36)),
+        trackGeo(new THREE.SphereGeometry(1.42, 32, 32)),
         trackMat(new THREE.MeshStandardMaterial({ map: earthTex, roughness: 0.35, metalness: 0.15 }))
       );
       earth.rotation.y = -Math.PI * 0.78;
@@ -533,13 +532,13 @@ export default function FullSite3DWorld({
       interactiveMeshes.push({ mesh: earth, payload: { type: "contact" } });
 
       const earthWire = new THREE.Mesh(
-        trackGeo(new THREE.IcosahedronGeometry(2.22, 2)),
-        trackMat(new THREE.MeshBasicMaterial({ color: 0x2563eb, wireframe: true, transparent: true, opacity: 0.22 }))
+        trackGeo(new THREE.IcosahedronGeometry(1.56, 2)),
+        trackMat(new THREE.MeshBasicMaterial({ color: 0x2563eb, wireframe: true, transparent: true, opacity: 0.2 }))
       );
       globeGroup.add(earthWire);
 
       const earthRing = new THREE.Mesh(
-        trackGeo(new THREE.TorusGeometry(2.75, 0.03, 16, 80)),
+        trackGeo(new THREE.TorusGeometry(1.92, 0.02, 16, 80)),
         trackMat(new THREE.MeshStandardMaterial({ color: 0x059669, metalness: 0.4, roughness: 0.25 }))
       );
       earthRing.rotation.x = Math.PI * 0.36;
@@ -618,14 +617,13 @@ export default function FullSite3DWorld({
 
         const t = reducedMotion ? 0 : (performance.now() - startTime) * 0.001;
 
-        avatarGroup.rotation.y = Math.sin(t * 0.65) * 0.35;
-        avatarGroup.position.y = 1.55 + Math.sin(t * 1.4) * 0.1;
-        avatarRing.rotation.x = t * 0.55;
-        avatarRing.rotation.y = t * 0.35;
+        avatarGroup.rotation.y = Math.sin(t * 0.4) * 0.18;
+        avatarGroup.position.y = 1.55 + Math.sin(t * 1.1) * 0.06;
+        avatarRing.rotation.z = t * 0.18;
 
         techCubes.forEach((c) => {
-          c.mesh.rotation.y = Math.sin(t * 0.7 + c.phase) * 0.38;
-          c.mesh.rotation.x = Math.cos(t * 0.5 + c.phase) * 0.14;
+          c.mesh.rotation.y = Math.sin(t * 0.55 + c.phase) * 0.22;
+          c.mesh.rotation.x = Math.cos(t * 0.45 + c.phase) * 0.08;
         });
 
         earth.rotation.y += 0.0022;
