@@ -1,20 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "Shabber Hussain | Software Engineer Portfolio",
-  description: "Portfolio of Shabber Hussain, a Software Engineer specializing in Full Stack Development, AI Automation, and Cloud Systems.",
+  title: "Shabber Hussain | Full-Stack, AI Automation & Mobile Engineer",
+  description:
+    "3D interactive portfolio of Shabber Hussain — 2026 B.Tech CSE (AI & DS) graduate, ROPODS AI Automation Intern, and Codegnan Hackathon Winner building Full-Stack, GenAI, and Mobile applications.",
 };
 
 export default function RootLayout({
@@ -23,11 +13,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className="h-full antialiased">
+      <body className="min-h-full flex flex-col bg-[#f8fafc] text-[#0f172a] font-sans">{children}</body>
     </html>
   );
 }

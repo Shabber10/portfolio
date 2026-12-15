@@ -1,141 +1,80 @@
 "use client";
 
-import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { ExternalLink } from "lucide-react";
-import { MouseEvent } from "react";
+import { ExternalLink, GitBranch, Sparkles } from "lucide-react";
+import Tilt3DCard from "@/components/Tilt3DCard";
 
-const GithubIcon = () => (
-  <svg
-    className="w-4 h-4"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-    <path d="M9 18c-4.51 2-5-2-7-2" />
-  </svg>
-);
-
-interface ProjectCardProps {
+export interface ProjectItem {
+  id: string;
   title: string;
+  subtitle: string;
+  date: string;
+  category: "AI & Agents" | "Full-Stack" | "Mobile";
+  badge?: string;
   description: string;
-  tech: string[];
-  githubUrl?: string;
+  techStack: string[];
+  githubUrl: string;
   demoUrl?: string;
-  role: string;
 }
 
-export default function ProjectCard({
-  title,
-  description,
-  tech,
-  githubUrl,
-  demoUrl,
-  role,
-}: ProjectCardProps) {
-  // Motion values for the 3D tilt parallax effect (inspired by andymerskin/pen/XNMWvQ)
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-
-  // Map mouse positions to rotational degrees
-  const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [10, -10]), { stiffness: 200, damping: 20 });
-  const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-10, 10]), { stiffness: 200, damping: 20 });
-
-  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    
-    // Normalize coordinates to ranges between -0.5 and 0.5
-    const mouseX = e.clientX - rect.left - width / 2;
-    const mouseY = e.clientY - rect.top - height / 2;
-    x.set(mouseX / width);
-    y.set(mouseY / height);
-  };
-
-  const handleMouseLeave = () => {
-    // Reset rotations smoothly
-    x.set(0);
-    y.set(0);
-  };
-
+export default function ProjectCard({ project }: { project: ProjectItem }) {
   return (
-    <div
-      style={{ perspective: 1000 }}
-      className="h-full"
-    >
-      <motion.div
-        style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5 }}
-        className="glass-panel p-6 rounded-2xl relative overflow-hidden group flex flex-col justify-between h-full border border-white/5 shadow-md hover:shadow-[0_15px_30px_rgba(99,102,241,0.15)] hover:border-indigo-500/35 transition-all duration-300"
-      >
-        {/* Visual background glow element that follows 3D perspective */}
-        <div 
-          style={{ transform: "translateZ(30px)" }}
-          className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl group-hover:bg-indigo-500/20 transition-all duration-300 pointer-events-none" 
-        />
+    <Tilt3DCard intensity={7}>
+      <article className="surface-card flex h-full flex-col justify-between rounded-2xl p-5 transition-colors hover:border-blue-300">
+        <div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 border border-blue-200/70">
+              {project.category}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {project.badge && (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 border border-emerald-200">
+                  <Sparkles className="h-3 w-3" />
+                  {project.badge}
+                </span>
+              )}
+              <span className="text-[11px] font-mono text-slate-500">{project.date}</span>
+            </div>
+          </div>
 
-        <div style={{ transform: "translateZ(40px)" }}>
-          {/* Role tag */}
-          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 rounded-full mb-4 inline-block">
-            {role}
-          </span>
+          <h3 className="text-base font-bold text-slate-900">{project.title}</h3>
+          <p className="mt-0.5 text-xs font-medium text-blue-600">{project.subtitle}</p>
+          <p className="mt-2.5 text-xs leading-relaxed text-slate-600">{project.description}</p>
 
-          <h3 className="text-xl font-bold text-white group-hover:text-indigo-400 transition-colors mb-3">
-            {title}
-          </h3>
-
-          <p className="text-sm text-neutral-300 leading-relaxed mb-6 font-medium">
-            {description}
-          </p>
-        </div>
-
-        <div style={{ transform: "translateZ(20px)" }}>
-          {/* Tech stack badges */}
-          <div className="flex flex-wrap gap-1.5 mb-6">
-            {tech.map((t) => (
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {project.techStack.map((tech) => (
               <span
-                key={t}
-                className="text-xs px-2 py-1 rounded bg-white/5 border border-white/10 text-neutral-300"
+                key={tech}
+                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700"
               >
-                {t}
+                {tech}
               </span>
             ))}
           </div>
-
-          {/* Action links */}
-          <div className="flex items-center gap-4 pt-4 border-t border-white/5">
-            {githubUrl && (
-              <a
-                href={githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-xs font-semibold text-neutral-300 hover:text-white transition-colors"
-              >
-                <GithubIcon /> Code
-              </a>
-            )}
-            {demoUrl && (
-              <a
-                href={demoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors"
-              >
-                <ExternalLink className="w-4 h-4" /> Live Demo
-              </a>
-            )}
-          </div>
         </div>
-      </motion.div>
-    </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3.5">
+          {project.demoUrl && (
+            <a
+              href={project.demoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Live Demo
+            </a>
+          )}
+          <a
+            href={project.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+          >
+            <GitBranch className="h-3.5 w-3.5" />
+            Source Code
+          </a>
+        </div>
+      </article>
+    </Tilt3DCard>
   );
 }
