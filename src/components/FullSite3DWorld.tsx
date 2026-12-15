@@ -4,20 +4,27 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
+export type Selected3DObject =
+  | { type: "workspace" }
+  | { type: "milestone"; id: string }
+  | { type: "project"; id: string }
+  | { type: "contact" };
+
 interface FullSite3DWorldProps {
   inspectMode: boolean;
   targetZone: number | null;
+  onSelectObject?: (obj: Selected3DObject) => void;
 }
 
-function makeSkyTexture(): THREE.CanvasTexture {
+function makeSpaceSkyTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 16;
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, "#dbeafe"); // soft cobalt sky
-  grad.addColorStop(0.45, "#eff6ff"); // crisp ice blue
-  grad.addColorStop(1, "#e2e8f0"); // architectural slate horizon
+  grad.addColorStop(0, "#030614");
+  grad.addColorStop(0.5, "#080d26");
+  grad.addColorStop(1, "#0e1538");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 16, 512);
   const tex = new THREE.CanvasTexture(canvas);
@@ -25,55 +32,54 @@ function makeSkyTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function makeLabelTexture(title: string, subtitle: string, accent = "#2563eb"): THREE.CanvasTexture {
+function makeHoloCardTexture(title: string, subtitle: string, accent = "#38bdf8"): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 320;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#0b1128";
   ctx.fillRect(0, 0, 512, 320);
 
   ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, 512, 18);
+  ctx.fillRect(0, 0, 512, 14);
 
-  ctx.strokeStyle = "#cbd5e1";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, 506, 314);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 508, 316);
 
-  ctx.fillStyle = "#0f172a";
+  ctx.fillStyle = "#f8fafc";
   ctx.font = "bold 34px system-ui, sans-serif";
-  ctx.fillText(title, 32, 110);
+  ctx.fillText(title, 32, 108);
 
-  ctx.fillStyle = "#475569";
+  ctx.fillStyle = "#94a3b8";
   ctx.font = "22px system-ui, sans-serif";
-  ctx.fillText(subtitle, 32, 160);
+  ctx.fillText(subtitle, 32, 158);
 
-  ctx.fillStyle = "#eff6ff";
-  ctx.fillRect(32, 210, 200, 48);
+  ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+  ctx.fillRect(32, 210, 230, 46);
   ctx.fillStyle = accent;
-  ctx.font = "bold 20px monospace";
-  ctx.fillText("3D NODE ACTIVE", 48, 241);
+  ctx.font = "bold 19px monospace";
+  ctx.fillText("CLICK TO INSPECT", 48, 240);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-function makeScreenTexture(): THREE.CanvasTexture {
+function makeCodeMonitorTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 320;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = "#0f172a";
+  ctx.fillStyle = "#060a18";
   ctx.fillRect(0, 0, 512, 320);
 
-  ctx.fillStyle = "#1e293b";
+  ctx.fillStyle = "#111936";
   ctx.fillRect(0, 0, 512, 36);
 
-  const colors = ["#ef4444", "#f59e0b", "#10b981"];
-  colors.forEach((c, i) => {
+  ["#ef4444", "#f59e0b", "#10b981"].forEach((c, i) => {
     ctx.fillStyle = c;
     ctx.beginPath();
     ctx.arc(24 + i * 20, 18, 5, 0, Math.PI * 2);
@@ -81,13 +87,13 @@ function makeScreenTexture(): THREE.CanvasTexture {
   });
 
   const lines = [
-    { w: 220, c: "#60a5fa" },
-    { w: 340, c: "#34d399" },
-    { w: 180, c: "#a78bfa" },
-    { w: 290, c: "#e2e8f0" },
-    { w: 260, c: "#38bdf8" },
-    { w: 310, c: "#34d399" },
-    { w: 150, c: "#94a3b8" },
+    { w: 230, c: "#38bdf8" },
+    { w: 340, c: "#a78bfa" },
+    { w: 190, c: "#34d399" },
+    { w: 300, c: "#60a5fa" },
+    { w: 250, c: "#c084fc" },
+    { w: 320, c: "#22d3ee" },
+    { w: 160, c: "#94a3b8" },
   ];
   lines.forEach((l, i) => {
     ctx.fillStyle = l.c;
@@ -99,10 +105,15 @@ function makeScreenTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export default function FullSite3DWorld({ inspectMode, targetZone }: FullSite3DWorldProps) {
+export default function FullSite3DWorld({
+  inspectMode,
+  targetZone,
+  onSelectObject,
+}: FullSite3DWorldProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inspectRef = useRef(inspectMode);
   const zoneRef = useRef(targetZone);
+  const selectRef = useRef(onSelectObject);
 
   useEffect(() => {
     inspectRef.current = inspectMode;
@@ -113,26 +124,53 @@ export default function FullSite3DWorld({ inspectMode, targetZone }: FullSite3DW
   }, [targetZone]);
 
   useEffect(() => {
+    selectRef.current = onSelectObject;
+  }, [onSelectObject]);
+
+  useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     let renderer: THREE.WebGLRenderer | null = null;
     let controls: OrbitControls | null = null;
     let animId = 0;
+    let isHidden = document.hidden;
+
+    const geometries: THREE.BufferGeometry[] = [];
+    const materials: THREE.Material[] = [];
+    const textures: THREE.Texture[] = [];
+
+    const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
+      geometries.push(g);
+      return g;
+    };
+    const trackMat = <T extends THREE.Material>(m: T): T => {
+      materials.push(m);
+      return m;
+    };
+    const trackTex = <T extends THREE.Texture>(t: T): T => {
+      textures.push(t);
+      return t;
+    };
 
     try {
+      const isMobile = window.innerWidth < 768;
+      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
       const width = window.innerWidth;
       const height = window.innerHeight;
 
       const scene = new THREE.Scene();
-      scene.background = makeSkyTexture();
-      scene.fog = new THREE.FogExp2(0xe8f0fe, 0.013);
+      scene.background = trackTex(makeSpaceSkyTexture());
+      scene.fog = new THREE.FogExp2(0x060a1d, 0.015);
 
       const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 150);
-      camera.position.set(0, 1.6, 8.2);
+      camera.position.set(0, 1.5, 8.2);
 
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isMobile,
+        powerPreference: "high-performance",
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
       renderer.setSize(width, height);
       container.innerHTML = "";
       container.appendChild(renderer.domElement);
@@ -142,208 +180,220 @@ export default function FullSite3DWorld({ inspectMode, targetZone }: FullSite3DW
       controls.dampingFactor = 0.06;
       controls.enabled = inspectRef.current;
       controls.minDistance = 4;
-      controls.maxDistance = 45;
+      controls.maxDistance = 46;
 
-      // Studio Lighting
-      scene.add(new THREE.AmbientLight(0xffffff, 1.45));
-      const dir1 = new THREE.DirectionalLight(0x2563eb, 1.9);
-      dir1.position.set(10, 15, 10);
-      scene.add(dir1);
-      const dir2 = new THREE.DirectionalLight(0x10b981, 1.3);
-      dir2.position.set(-12, 8, -8);
-      scene.add(dir2);
+      // Electric Blue, Violet & Cyan Lighting
+      scene.add(new THREE.AmbientLight(0xc7d2fe, 0.9));
+      const blueLight = new THREE.DirectionalLight(0x3b82f6, 2.2);
+      blueLight.position.set(10, 14, 10);
+      scene.add(blueLight);
+      const violetLight = new THREE.DirectionalLight(0x8b5cf6, 1.8);
+      violetLight.position.set(-12, 8, -8);
+      scene.add(violetLight);
+      const cyanPoint = new THREE.PointLight(0x06b6d4, 2.5, 25);
+      cyanPoint.position.set(3, 2, 2);
+      scene.add(cyanPoint);
 
-      // Infinite Architectural 3D Floor Grid with visible cobalt-slate lines
-      const grid = new THREE.GridHelper(130, 65, 0x93c5fd, 0xcbd5e1);
+      // Futuristic Cyber-Grid Floor
+      const grid = new THREE.GridHelper(130, isMobile ? 40 : 65, 0x3b82f6, 0x1e293b);
       grid.position.y = -2.2;
       scene.add(grid);
 
-      // --- ZONE 0 (z = 0): 3D Developer Workstation + Upright Avatar Medallion ---
+      const interactiveMeshes: { mesh: THREE.Object3D; payload: Selected3DObject }[] = [];
+
+      // --- ZONE 0 (z = 0): 3D Developer Workstation + Avatar Medallion ---
       const heroGroup = new THREE.Group();
       scene.add(heroGroup);
 
       const desk = new THREE.Mesh(
-        new THREE.BoxGeometry(4.4, 0.16, 2.1),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.1 })
+        trackGeo(new THREE.BoxGeometry(4.4, 0.16, 2.1)),
+        trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.6 }))
       );
-      desk.position.set(3.2, -0.9, 0);
+      desk.position.set(3.1, -0.9, 0);
       heroGroup.add(desk);
+      interactiveMeshes.push({ mesh: desk, payload: { type: "workspace" } });
 
-      const screenTex = makeScreenTexture();
+      const screenTex = trackTex(makeCodeMonitorTexture());
       [-0.85, 0.85].forEach((offsetX, idx) => {
         const monitor = new THREE.Mesh(
-          new THREE.BoxGeometry(1.5, 0.92, 0.08),
-          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.5 })
+          trackGeo(new THREE.BoxGeometry(1.5, 0.92, 0.08)),
+          trackMat(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.7 }))
         );
-        monitor.position.set(3.2 + offsetX, -0.1, -0.35);
+        monitor.position.set(3.1 + offsetX, -0.1, -0.35);
         monitor.rotation.y = idx === 0 ? 0.18 : -0.18;
         heroGroup.add(monitor);
 
         const screen = new THREE.Mesh(
-          new THREE.PlaneGeometry(1.38, 0.8),
-          new THREE.MeshBasicMaterial({ map: screenTex })
+          trackGeo(new THREE.PlaneGeometry(1.38, 0.8)),
+          trackMat(new THREE.MeshBasicMaterial({ map: screenTex }))
         );
         screen.position.set(0, 0, 0.045);
         monitor.add(screen);
+        interactiveMeshes.push({ mesh: screen, payload: { type: "workspace" } });
       });
 
       const keyboard = new THREE.Mesh(
-        new THREE.BoxGeometry(1.3, 0.06, 0.45),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+        trackGeo(new THREE.BoxGeometry(1.3, 0.06, 0.45)),
+        trackMat(new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x1d4ed8, emissiveIntensity: 0.25 }))
       );
-      keyboard.position.set(3.2, -0.78, 0.45);
+      keyboard.position.set(3.1, -0.78, 0.45);
       heroGroup.add(keyboard);
 
-      // 3D Floating GitHub Avatar Medallion (upright CircleGeometry faces on front & back)
+      // Upright 3D GitHub Avatar Medallion
       const avatarGroup = new THREE.Group();
-      avatarGroup.position.set(3.2, 1.55, 0.15);
+      avatarGroup.position.set(3.1, 1.55, 0.15);
       heroGroup.add(avatarGroup);
 
       const loader = new THREE.TextureLoader();
-      const avatarTex = loader.load("/avatar.png");
+      const avatarTex = trackTex(loader.load("/avatar.png"));
       avatarTex.colorSpace = THREE.SRGBColorSpace;
 
       const avatarRim = new THREE.Mesh(
-        new THREE.TorusGeometry(0.95, 0.06, 20, 64),
-        new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.5, roughness: 0.25 })
+        trackGeo(new THREE.TorusGeometry(0.95, 0.06, 16, 48)),
+        trackMat(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4, metalness: 0.7, roughness: 0.2 }))
       );
       avatarGroup.add(avatarRim);
 
       const frontFace = new THREE.Mesh(
-        new THREE.CircleGeometry(0.92, 48),
-        new THREE.MeshBasicMaterial({ map: avatarTex })
+        trackGeo(new THREE.CircleGeometry(0.92, 40)),
+        trackMat(new THREE.MeshBasicMaterial({ map: avatarTex }))
       );
       frontFace.position.z = 0.04;
       avatarGroup.add(frontFace);
+      interactiveMeshes.push({ mesh: frontFace, payload: { type: "workspace" } });
 
       const backFace = new THREE.Mesh(
-        new THREE.CircleGeometry(0.92, 48),
-        new THREE.MeshBasicMaterial({ map: avatarTex })
+        trackGeo(new THREE.CircleGeometry(0.92, 40)),
+        trackMat(new THREE.MeshBasicMaterial({ map: avatarTex }))
       );
       backFace.position.z = -0.04;
       backFace.rotation.y = Math.PI;
       avatarGroup.add(backFace);
 
       const avatarRing = new THREE.Mesh(
-        new THREE.TorusGeometry(1.18, 0.03, 16, 64),
-        new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.6, roughness: 0.2 })
+        trackGeo(new THREE.TorusGeometry(1.18, 0.03, 12, 48)),
+        trackMat(new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x6d28d9, emissiveIntensity: 0.5, metalness: 0.7, roughness: 0.2 }))
       );
       avatarGroup.add(avatarRing);
 
-      // --- ZONE 1 (z = -14): 3D Experience Helix Pillars (framed cleanly to the sides) ---
+      // --- ZONE 1 (z = -14): 3D Career Journey Monoliths ---
       const expGroup = new THREE.Group();
       expGroup.position.set(-4.2, 0.2, -14);
       scene.add(expGroup);
 
-      const expCards = [
-        makeLabelTexture("ROPODS Intern", "AI Automation (~90% Cut)", "#2563eb"),
-        makeLabelTexture("Parul University", "B.Tech CSE · 7.26 CGPA", "#059669"),
-        makeLabelTexture("Codegnan Winner", "Team Lead · KisanDirect", "#4f46e5"),
+      const milestones = [
+        { id: "ropods", title: "ROPODS Intern", sub: "AI & QA Automation", color: "#38bdf8" },
+        { id: "parul", title: "Parul University", sub: "B.Tech CSE · 7.26 CGPA", color: "#a78bfa" },
+        { id: "codegnan", title: "Codegnan Winner", sub: "Team Lead · KisanDirect", color: "#22d3ee" },
       ];
-      expCards.forEach((tex, i) => {
+      milestones.forEach((ms, i) => {
+        const tex = trackTex(makeHoloCardTexture(ms.title, ms.sub, ms.color));
+        const sideMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        const faceMat = trackMat(new THREE.MeshBasicMaterial({ map: tex }));
         const card = new THREE.Mesh(
-          new THREE.BoxGeometry(2.4, 1.45, 0.1),
-          [
-            new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
-            new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
-            new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
-            new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
-            new THREE.MeshBasicMaterial({ map: tex }),
-            new THREE.MeshBasicMaterial({ map: tex }),
-          ]
+          trackGeo(new THREE.BoxGeometry(2.4, 1.45, 0.1)),
+          [sideMat, sideMat, sideMat, sideMat, faceMat, faceMat]
         );
         const angle = (i - 1) * 0.45;
         card.position.set(Math.sin(angle) * 2.8, (i - 1) * 1.15, Math.cos(angle) * 2.0);
         card.rotation.y = -angle * 0.5;
         expGroup.add(card);
+        interactiveMeshes.push({ mesh: card, payload: { type: "milestone", id: ms.id } });
       });
 
-      // --- ZONE 2 (z = -28): 3D Project Constellation Carousel (wide ring so camera stays clear) ---
+      // --- ZONE 2 (z = -28): 3D Project Universe Planets & Displays ---
       const projGroup = new THREE.Group();
       projGroup.position.set(0, 0.4, -28);
       scene.add(projGroup);
 
-      const projLabels = [
-        ["CareerPilot AI", "FastAPI · React · Playwright"],
-        ["ResumeBuilder AI", "ATS 1-Page PDF Agent"],
-        ["KisanDirect", "Hackathon Winner · Flask"],
-        ["StockSense India", "2,360+ NSE · Gemini AI"],
-        ["VoiceWeaver v2", "Node.js · Neural TTS · OCR"],
-        ["ConsisTrack", "React Native · Kotlin"],
-        ["CareWeave HMS", "TypeScript · PostgreSQL"],
-        ["SHAP Explainable AI", "XGBoost · Flask"],
+      const projDefs = [
+        { id: "careerpilot", title: "CareerPilot AI", sub: "FastAPI · React · Playwright", color: "#38bdf8" },
+        { id: "resumebuilder", title: "ResumeBuilder AI", sub: "ATS 1-Page PDF Agent", color: "#8b5cf6" },
+        { id: "kisandirect", title: "KisanDirect", sub: "Hackathon Winner · Flask", color: "#10b981" },
+        { id: "stocksense", title: "StockSense India", sub: "2,360+ NSE · Gemini AI", color: "#3b82f6" },
+        { id: "voiceweaver", title: "VoiceWeaver v2", sub: "Node.js · Neural TTS · OCR", color: "#a78bfa" },
+        { id: "consistrack", title: "ConsisTrack", sub: "React Native · Kotlin", color: "#06b6d4" },
+        { id: "careweave", title: "CareWeave HMS", sub: "TypeScript · PostgreSQL", color: "#38bdf8" },
+        { id: "shap", title: "SHAP Explainable AI", sub: "XGBoost · Flask", color: "#8b5cf6" },
       ];
-      projLabels.forEach(([t, sub], idx) => {
-        const tex = makeLabelTexture(t, sub, idx % 2 === 0 ? "#2563eb" : "#059669");
+      projDefs.forEach((p, idx) => {
+        const tex = trackTex(makeHoloCardTexture(p.title, p.sub, p.color));
+        const sideMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        const faceMat = trackMat(new THREE.MeshBasicMaterial({ map: tex }));
         const mesh = new THREE.Mesh(
-          new THREE.BoxGeometry(2.2, 1.38, 0.1),
-          [
-            new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
-            new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
-            new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
-            new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
-            new THREE.MeshBasicMaterial({ map: tex }),
-            new THREE.MeshBasicMaterial({ map: tex }),
-          ]
+          trackGeo(new THREE.BoxGeometry(2.2, 1.38, 0.1)),
+          [sideMat, sideMat, sideMat, sideMat, faceMat, faceMat]
         );
-        const a = (idx / projLabels.length) * Math.PI * 2;
+        const a = (idx / projDefs.length) * Math.PI * 2;
         mesh.position.set(Math.cos(a) * 6.4, Math.sin(idx * 1.1) * 0.85, Math.sin(a) * 6.4);
         mesh.lookAt(0, 0.4, 0);
         projGroup.add(mesh);
+        interactiveMeshes.push({ mesh, payload: { type: "project", id: p.id } });
       });
 
-      // --- ZONE 3 (z = -42): 3D Polyhedral Tech Orbit ---
+      // --- ZONE 3 (z = -42): 3D Technology Galaxy ---
       const skillGroup = new THREE.Group();
       skillGroup.position.set(3.8, 0.3, -42);
       scene.add(skillGroup);
 
-      const polyColors = [0x2563eb, 0x059669, 0x4f46e5, 0x0284c7, 0x3b82f6, 0x0d9488];
-      for (let i = 0; i < 10; i++) {
-        const geo = i % 2 === 0 ? new THREE.IcosahedronGeometry(0.45, 0) : new THREE.OctahedronGeometry(0.48, 0);
-        const mat = new THREE.MeshStandardMaterial({
-          color: polyColors[i % polyColors.length],
-          roughness: 0.25,
-          metalness: 0.3,
-        });
+      const polyColors = [0x3b82f6, 0x8b5cf6, 0x06b6d4, 0x10b981, 0x6366f1];
+      const polyCount = isMobile ? 6 : 10;
+      for (let i = 0; i < polyCount; i++) {
+        const geo = trackGeo(
+          i % 2 === 0 ? new THREE.IcosahedronGeometry(0.42, 0) : new THREE.OctahedronGeometry(0.45, 0)
+        );
+        const mat = trackMat(
+          new THREE.MeshStandardMaterial({
+            color: polyColors[i % polyColors.length],
+            emissive: polyColors[i % polyColors.length],
+            emissiveIntensity: 0.25,
+            roughness: 0.25,
+            metalness: 0.5,
+          })
+        );
         const m = new THREE.Mesh(geo, mat);
-        const a = (i / 10) * Math.PI * 2;
-        m.position.set(Math.cos(a) * 3.2, Math.sin(a * 2) * 1.2, Math.sin(a) * 3.2);
+        const a = (i / polyCount) * Math.PI * 2;
+        m.position.set(Math.cos(a) * 3.1, Math.sin(a * 2) * 1.1, Math.sin(a) * 3.1);
         skillGroup.add(m);
       }
 
-      // --- ZONE 4 (z = -56): 3D Architectural Globe ---
+      // --- ZONE 4 (z = -56): 3D Contact Planet (Earth + India/Hyderabad Beacon) ---
       const globeGroup = new THREE.Group();
       globeGroup.position.set(-2.6, 0.3, -56);
       scene.add(globeGroup);
 
-      const globe = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(2.0, 2),
-        new THREE.MeshStandardMaterial({
-          color: 0x2563eb,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.45,
-        })
-      );
-      globeGroup.add(globe);
-
       const globeCore = new THREE.Mesh(
-        new THREE.SphereGeometry(1.68, 32, 32),
-        new THREE.MeshStandardMaterial({ color: 0xeff6ff, roughness: 0.4, metalness: 0.1 })
+        trackGeo(new THREE.SphereGeometry(1.72, isMobile ? 20 : 32, isMobile ? 20 : 32)),
+        trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.3 }))
       );
       globeGroup.add(globeCore);
 
-      // Ambient floating particles across all zones
-      const pCount = 240;
+      const globeWire = new THREE.Mesh(
+        trackGeo(new THREE.IcosahedronGeometry(1.96, 2)),
+        trackMat(new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.5 }))
+      );
+      globeGroup.add(globeWire);
+      interactiveMeshes.push({ mesh: globeCore, payload: { type: "contact" } });
+
+      // Glowing Hyderabad Beacon
+      const hydBeacon = new THREE.Mesh(
+        trackGeo(new THREE.SphereGeometry(0.14, 16, 16)),
+        trackMat(new THREE.MeshBasicMaterial({ color: 0x10b981 }))
+      );
+      hydBeacon.position.set(1.1, 0.82, 1.12);
+      globeGroup.add(hydBeacon);
+
+      // Ambient Starfield Particles
+      const pCount = isMobile ? 120 : 280;
       const pPos = new Float32Array(pCount * 3);
       for (let i = 0; i < pCount; i++) {
-        pPos[i * 3] = (Math.random() - 0.5) * 38;
-        pPos[i * 3 + 1] = Math.random() * 14 - 2;
-        pPos[i * 3 + 2] = -Math.random() * 68 + 6;
+        pPos[i * 3] = (Math.random() - 0.5) * 42;
+        pPos[i * 3 + 1] = Math.random() * 16 - 2;
+        pPos[i * 3 + 2] = -Math.random() * 72 + 8;
       }
-      const pGeo = new THREE.BufferGeometry();
+      const pGeo = trackGeo(new THREE.BufferGeometry());
       pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-      const pMat = new THREE.PointsMaterial({ color: 0x2563eb, size: 0.11, transparent: true, opacity: 0.45 });
+      const pMat = trackMat(new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.12, transparent: true, opacity: 0.65 }));
       scene.add(new THREE.Points(pGeo, pMat));
 
       const camCurve = new THREE.CatmullRomCurve3([
@@ -362,13 +412,43 @@ export default function FullSite3DWorld({ inspectMode, targetZone }: FullSite3DW
         new THREE.Vector3(-2.4, 0.3, -56),
       ]);
 
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
       let mouseX = 0;
       let mouseY = 0;
+
       const onPointerMove = (e: PointerEvent) => {
         mouseX = (e.clientX / window.innerWidth) * 2 - 1;
         mouseY = (e.clientY / window.innerHeight) * 2 - 1;
       };
       window.addEventListener("pointermove", onPointerMove);
+
+      const onClick = (e: MouseEvent) => {
+        if (!inspectRef.current) return;
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(interactiveMeshes.map((m) => m.mesh), false);
+        if (hits.length > 0) {
+          const hitObj = hits[0].object;
+          const found = interactiveMeshes.find((m) => m.mesh === hitObj);
+          if (found) {
+            selectRef.current?.(found.payload);
+          }
+        }
+      };
+      renderer.domElement.addEventListener("click", onClick);
+
+      const onVisibilityChange = () => {
+        isHidden = document.hidden;
+      };
+      document.addEventListener("visibilitychange", onVisibilityChange);
+
+      const onContextLost = (e: Event) => {
+        e.preventDefault();
+        cancelAnimationFrame(animId);
+      };
+      renderer.domElement.addEventListener("webglcontextlost", onContextLost);
 
       const onResize = () => {
         if (!renderer) return;
@@ -384,10 +464,12 @@ export default function FullSite3DWorld({ inspectMode, targetZone }: FullSite3DW
 
       const animate = () => {
         animId = requestAnimationFrame(animate);
-        const t = (performance.now() - startTime) * 0.001;
+        if (isHidden) return;
+
+        const t = reducedMotion ? 0 : (performance.now() - startTime) * 0.001;
 
         avatarGroup.rotation.y = Math.sin(t * 0.65) * 0.35;
-        avatarGroup.position.y = 1.55 + Math.sin(t * 1.4) * 0.12;
+        avatarGroup.position.y = 1.55 + Math.sin(t * 1.4) * 0.1;
         avatarRing.rotation.x = t * 0.55;
         avatarRing.rotation.y = t * 0.35;
 
@@ -410,8 +492,10 @@ export default function FullSite3DWorld({ inspectMode, targetZone }: FullSite3DW
           camCurve.getPointAt(progress, targetPos);
           lookCurve.getPointAt(progress, targetLook);
 
-          targetPos.x += mouseX * 0.55;
-          targetPos.y -= mouseY * 0.3;
+          if (!reducedMotion) {
+            targetPos.x += mouseX * 0.55;
+            targetPos.y -= mouseY * 0.3;
+          }
 
           camera.position.lerp(targetPos, 0.06);
           camera.lookAt(targetLook);
@@ -426,11 +510,17 @@ export default function FullSite3DWorld({ inspectMode, targetZone }: FullSite3DW
         cancelAnimationFrame(animId);
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("resize", onResize);
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        renderer?.domElement.removeEventListener("click", onClick);
+        renderer?.domElement.removeEventListener("webglcontextlost", onContextLost);
         controls?.dispose();
+        geometries.forEach((g) => g.dispose());
+        materials.forEach((m) => m.dispose());
+        textures.forEach((t) => t.dispose());
         renderer?.dispose();
       };
     } catch {
-      // Graceful fallback background if WebGL unavailable
+      // Graceful fallback if WebGL unavailable
     }
   }, []);
 

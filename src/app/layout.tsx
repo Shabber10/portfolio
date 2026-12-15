@@ -2,9 +2,15 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Shabber Hussain | Full-Stack, AI Automation & Mobile Engineer",
+  title: "Shabber Hussain | Python Full Stack, AI & GenAI, Mobile Developer",
   description:
-    "3D interactive portfolio of Shabber Hussain — 2026 B.Tech CSE (AI & DS) graduate, ROPODS AI Automation Intern, and Codegnan Hackathon Winner building Full-Stack, GenAI, and Mobile applications.",
+    "Immersive 3D Developer Universe of Shabber Hussain — Python Full Stack Developer, AI & GenAI Developer, and Mobile Application Developer.",
+  openGraph: {
+    title: "Shabber Hussain | 3D Developer Universe",
+    description:
+      "Python Full Stack Developer | AI & GenAI Developer | Mobile Application Developer — Interactive 3D Portfolio.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -13,8 +19,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col bg-[#f8fafc] text-[#0f172a] font-sans">{children}</body>
+    <html lang="en" className="h-full antialiased dark">
+      <body className="min-h-full flex flex-col bg-[#050816] text-slate-50 font-sans">
+        {children}
+      </body>
     </html>
   );
 }
