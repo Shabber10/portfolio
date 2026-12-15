@@ -24,17 +24,19 @@ function makeSphereTexture(label: string, bg: string): THREE.CanvasTexture {
   canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#eff6ff";
   ctx.fillRect(0, 0, 512, 256);
 
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 72, 512, 112);
+  ctx.fillRect(0, 74, 512, 108);
 
+  // Draw label twice so it stays visible from front & back of the sphere
   ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 46px system-ui, sans-serif";
+  ctx.font = "bold 40px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(label, 256, 128);
+  ctx.fillText(label, 128, 128);
+  ctx.fillText(label, 384, 128);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -53,11 +55,11 @@ export default function TechBallGrid() {
 
     try {
       const width = container.clientWidth || 900;
-      const height = 340;
+      const height = 280;
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-      camera.position.set(0, 0.2, 11.5);
+      camera.position.set(0, 0.1, 10.6);
 
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -65,15 +67,15 @@ export default function TechBallGrid() {
       container.innerHTML = "";
       container.appendChild(renderer.domElement);
 
-      scene.add(new THREE.AmbientLight(0xffffff, 1.3));
-      const key = new THREE.DirectionalLight(0xffffff, 1.4);
+      scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+      const key = new THREE.DirectionalLight(0xffffff, 1.3);
       key.position.set(5, 8, 8);
       scene.add(key);
 
       const cols = 6;
-      const spacingX = 2.55;
-      const spacingY = 2.35;
-      const spheres: { mesh: THREE.Mesh; baseRotY: number; phase: number }[] = [];
+      const spacingX = 2.45;
+      const spacingY = 2.15;
+      const spheres: { mesh: THREE.Mesh; phase: number }[] = [];
 
       TECH_BALLS.forEach((item, idx) => {
         const col = idx % cols;
@@ -81,18 +83,17 @@ export default function TechBallGrid() {
         const x = (col - (cols - 1) / 2) * spacingX;
         const y = (0.5 - row) * spacingY;
 
-        const geo = new THREE.IcosahedronGeometry(0.84, 2);
+        const geo = new THREE.IcosahedronGeometry(0.82, 2);
         const mat = new THREE.MeshStandardMaterial({
           map: makeSphereTexture(item.label, item.color),
           roughness: 0.28,
-          metalness: 0.1,
+          metalness: 0.08,
           flatShading: true,
         });
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(x, y, 0);
-        mesh.rotation.y = -Math.PI / 2;
         scene.add(mesh);
-        spheres.push({ mesh, baseRotY: -Math.PI / 2, phase: idx * 0.5 });
+        spheres.push({ mesh, phase: idx * 0.5 });
       });
 
       const raycaster = new THREE.Raycaster();
@@ -115,10 +116,10 @@ export default function TechBallGrid() {
       };
       window.addEventListener("resize", onResize);
 
-      const clock = new THREE.Clock();
+      const startTime = performance.now();
       const animate = () => {
         animId = requestAnimationFrame(animate);
-        const t = clock.getElapsedTime();
+        const t = (performance.now() - startTime) * 0.001;
 
         raycaster.setFromCamera(pointer, camera);
         const hits = raycaster.intersectObjects(spheres.map((s) => s.mesh));
@@ -126,8 +127,8 @@ export default function TechBallGrid() {
 
         for (const s of spheres) {
           const isHover = hovered === s.mesh;
-          s.mesh.rotation.y += isHover ? 0.06 : 0.008;
-          s.mesh.rotation.x = Math.sin(t * 1.2 + s.phase) * 0.2;
+          s.mesh.rotation.y += isHover ? 0.065 : 0.01;
+          s.mesh.rotation.x = Math.sin(t * 1.2 + s.phase) * 0.16;
           const targetScale = isHover ? 1.18 : 1;
           s.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.12);
         }
@@ -148,14 +149,24 @@ export default function TechBallGrid() {
   }, []);
 
   return (
-    <div className="surface-card rounded-3xl p-4">
-      <div className="mb-2 flex items-center justify-between px-2">
+    <div className="surface-card rounded-3xl p-5">
+      <div className="mb-2 flex items-center justify-between px-1">
         <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
           Interactive 3D Tech Spheres
         </span>
         <span className="text-[11px] text-slate-500">Hover any 3D sphere to spin</span>
       </div>
-      <div ref={mountRef} className="h-[340px] w-full" />
+      <div ref={mountRef} className="h-[280px] w-full" />
+      <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+        {TECH_BALLS.map((b) => (
+          <span
+            key={b.label}
+            className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700"
+          >
+            {b.label}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
